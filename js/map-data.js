@@ -17,6 +17,18 @@ export const SPAWN_POINTS = {
     lon: -4.7287,
     heading: 3.14
   },
+  platerias: {
+    label: "Calle Platerías · Centro Histórico",
+    lat: 41.6538,
+    lon: -4.7255,
+    heading: 1.57
+  },
+  victoria: {
+    label: "Barrio de La Victoria · Av. Gijón",
+    lat: 41.6665,
+    lon: -4.7325,
+    heading: 0
+  },
   mayor: {
     label: "Plaza Mayor · Centro",
     lat: 41.6521,
@@ -69,15 +81,53 @@ export const EMBEDDED_ROADS = [
     ]
   },
   {
+    name: "Calle Platerías y Rinconada",
+    zone: "Centro Histórico · Valladolid",
+    width: 14,
+    bikeLane: false,
+    coords: [
+      [41.6521, -4.7285],
+      [41.6534, -4.7268],
+      [41.6538, -4.7255],
+      [41.6546, -4.7238]
+    ]
+  },
+  {
     name: "Paseo de Isabel la Católica",
     zone: "Ribera del Pisuerga",
     width: 18,
     bikeLane: true,
     coords: [
+      [41.6585, -4.7315],
       [41.6548, -4.7345],
       [41.6518, -4.7368],
       [41.6482, -4.7395],
       [41.6445, -4.7422]
+    ]
+  },
+  {
+    name: "Puente Mayor y Barrio de La Victoria",
+    zone: "Barrio de La Victoria · Norte",
+    width: 18,
+    bikeLane: true,
+    coords: [
+      [41.6548, -4.7345],
+      [41.6588, -4.7318],
+      [41.6625, -4.7312],
+      [41.6665, -4.7325],
+      [41.6708, -4.7348]
+    ]
+  },
+  {
+    name: "Avenida de Gijón",
+    zone: "Barrio de La Victoria",
+    width: 20,
+    bikeLane: true,
+    coords: [
+      [41.6625, -4.7312],
+      [41.6662, -4.7365],
+      [41.6698, -4.7425],
+      [41.6735, -4.7485]
     ]
   },
   {
@@ -119,14 +169,15 @@ export const EMBEDDED_ROADS = [
     ]
   },
   {
-    name: "Paseo de Filipinos",
-    zone: "Estación · Centro",
-    width: 16,
+    name: "Paseo de Filipinos y Estación",
+    zone: "Estación · Delicias",
+    width: 18,
     bikeLane: true,
     coords: [
       [41.6446, -4.7264],
-      [41.6442, -4.7225],
-      [41.6438, -4.7182]
+      [41.6435, -4.7215],
+      [41.6418, -4.7165],
+      [41.6385, -4.7125]
     ]
   }
 ];
@@ -136,25 +187,31 @@ export const ROUNDABOUTS = [
     name: "Rotonda Plaza de Zorrilla",
     lat: 41.64875,
     lon: -4.7287,
-    radius: 14
+    radius: 13
   },
   {
     name: "Rotonda Plaza de Colón",
     lat: 41.6446,
     lon: -4.7264,
-    radius: 13
+    radius: 12
   },
   {
     name: "Rotonda Puente Colgante",
     lat: 41.6445,
     lon: -4.7422,
-    radius: 15
+    radius: 14
   },
   {
     name: "Rotonda Estadio José Zorrilla",
     lat: 41.6439,
     lon: -4.7613,
-    radius: 16
+    radius: 15
+  },
+  {
+    name: "Rotonda Barrio de La Victoria",
+    lat: 41.6665,
+    lon: -4.7325,
+    radius: 14
   }
 ];
 
@@ -171,8 +228,8 @@ export const PARK_AREAS = [
   {
     name: "Ribera del Pisuerga",
     coords: [
-      [41.6525, -4.7395],
-      [41.6525, -4.7362],
+      [41.6635, -4.7355],
+      [41.6635, -4.7318],
       [41.6455, -4.7385],
       [41.6455, -4.7422]
     ]
@@ -189,6 +246,16 @@ export const LANDMARK_BUILDINGS = [
     height: 19,
     rotation: 0,
     style: "ayuntamiento"
+  },
+  {
+    name: "Iglesia de Santa María la Antigua / Platerías",
+    lat: 41.6542,
+    lon: -4.7248,
+    width: 24,
+    depth: 16,
+    height: 22,
+    rotation: 0.25,
+    style: "modern_glass"
   },
   {
     name: "Estadio José Zorrilla",
@@ -223,12 +290,12 @@ export const LANDMARK_BUILDINGS = [
 ];
 
 export async function fetchValladolidOSM(onProgress) {
-  if (onProgress) onProgress(35, "Consultando geometría urbana de Valladolid...");
+  if (onProgress) onProgress(35, "Consultando cartografía completa de Valladolid...");
   const query = `
-    [out:json][timeout:10];
+    [out:json][timeout:12];
     (
-      way["highway"~"primary|secondary|tertiary|residential"](41.640,-4.768,41.657,-4.718);
-      way["building"](41.641,-4.766,41.656,-4.720);
+      way["highway"~"primary|secondary|tertiary|residential"](41.628,-4.775,41.676,-4.708);
+      way["building"](41.630,-4.772,41.674,-4.712);
     );
     out body;
     >;
@@ -237,7 +304,7 @@ export async function fetchValladolidOSM(onProgress) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 5500);
     const resp = await fetch("https://overpass-api.de/api/interpreter", {
       method: "POST",
       body: query,
@@ -247,7 +314,7 @@ export async function fetchValladolidOSM(onProgress) {
 
     if (!resp.ok) throw new Error("Overpass HTTP error");
     const data = await resp.json();
-    if (onProgress) onProgress(65, "Procesando calles y edificios modernos...");
+    if (onProgress) onProgress(65, "Procesando calles y edificios de toda la ciudad...");
 
     const nodes = new Map();
     for (const el of data.elements || []) {
@@ -294,11 +361,11 @@ export async function fetchValladolidOSM(onProgress) {
 
     return {
       source: buildings.length > 25 ? "osm+embedded" : "modern-embedded",
-      extraRoads: extraRoads.slice(0, 80),
-      buildings: buildings.slice(0, 260)
+      extraRoads: extraRoads.slice(0, 140),
+      buildings: buildings.slice(0, 380)
     };
   } catch (_) {
-    if (onProgress) onProgress(65, "Cargando red urbana moderna de Valladolid...");
+    if (onProgress) onProgress(65, "Cargando red urbana completa de Valladolid...");
     return {
       source: "modern-embedded",
       extraRoads: [],
