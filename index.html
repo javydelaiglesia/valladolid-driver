@@ -1,83 +1,100 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101820">
-<title>Valladolid Driver 3D — Driving Stories</title>
-<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820"><title>Valladolid Driver — Open City 3D</title>
 <style>
-:root{--lime:#d8ff43;--panel:rgba(9,15,20,.88);--muted:#aab7bf}
-*{box-sizing:border-box}html,body,#map{height:100%;width:100%;margin:0}body{overflow:hidden;background:#101820;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}#map{position:absolute;inset:0}
-.maplibregl-ctrl-attrib{font-size:9px!important;background:#101820b8!important;color:#ddd!important}.maplibregl-ctrl-attrib a{color:#d8ff43!important}
-.panel{position:absolute;z-index:5;background:var(--panel);border:1px solid #ffffff20;border-radius:15px;backdrop-filter:blur(14px);box-shadow:0 12px 35px #0005}
-.brand{top:14px;left:14px;padding:12px 16px}.eyebrow{font-size:9px;letter-spacing:3px;color:var(--lime);font-weight:900}.brand h1{font-size:23px;line-height:1;margin:5px 0 0;font-weight:950;letter-spacing:-1px}.brand h1 span{color:var(--lime)}
-.stats{top:14px;right:14px;padding:10px 14px;display:flex;gap:18px}.stat small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px;font-weight:800}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.stat em{font-size:10px;color:var(--lime);font-style:normal}
-.mission{left:14px;bottom:18px;width:min(310px,calc(100vw - 28px));padding:14px}.mission .tag{font-size:9px;color:var(--lime);letter-spacing:2px;font-weight:900}.mission h2{font-size:17px;margin:5px 0}.mission p{font-size:11px;color:#c1cbd0;line-height:1.4;margin:0 0 11px}.actions{display:flex;gap:8px}.btn{border:0;border-radius:9px;padding:10px 12px;background:var(--lime);color:#111;font-weight:900;font-size:11px;cursor:pointer}.btn.secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff25}
-.help{right:14px;bottom:18px;padding:10px 13px;color:#dbe4e9;font-size:10px;line-height:1.5;max-width:205px}.help b{color:var(--lime)}
-#toast{position:absolute;z-index:8;top:88px;left:50%;transform:translateX(-50%);background:#101820e8;border:1px solid #ffffff25;border-radius:30px;padding:9px 15px;font-size:11px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}#toast.show{opacity:1}
-.car{width:34px;height:62px;position:relative;filter:drop-shadow(0 7px 5px #0009);transform:translate(-50%,-50%)}.car .body{position:absolute;inset:2px 3px 4px;border-radius:10px 10px 8px 8px;background:linear-gradient(90deg,#7e9c09,#d8ff43 35%,#efffa0 53%,#91ad12);border:1px solid #f4ffae;box-shadow:inset 0 0 5px #fff8}.car .glass{position:absolute;left:8px;top:13px;width:18px;height:13px;background:linear-gradient(135deg,#203f52,#83a6b1);border:1px solid #c9e6ed;border-radius:4px 4px 2px 2px}.car .rear{position:absolute;left:8px;bottom:12px;width:18px;height:10px;background:#233c49;border-radius:2px 2px 4px 4px}.car .light{position:absolute;top:5px;left:7px;width:5px;height:3px;background:#fff9cb;box-shadow:13px 0 #fff9cb;border-radius:2px}.car .wheel{position:absolute;width:4px;height:12px;background:#101418;border-radius:3px;top:17px;left:0;box-shadow:27px 0 #101418,0 20px #101418,27px 20px #101418}
-.dest{width:17px;height:17px;border-radius:50%;background:var(--lime);border:4px solid #172028;box-shadow:0 0 0 3px #d8ff4380,0 5px 12px #0009}
-#mobile{position:absolute;z-index:7;right:14px;bottom:120px;display:none;grid-template-columns:52px 52px 52px;grid-template-rows:48px 48px;gap:6px}
-.pad{border:1px solid #ffffff55;border-radius:12px;background:#111d;color:white;font-size:21px;font-weight:900;touch-action:none}.pad:active{background:#d8ff43;color:#111}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
-@media(max-width:700px){.stats{top:85px;left:14px;right:auto;gap:13px}.stat strong{font-size:17px}.help{display:none}.mission{bottom:12px}.brand{top:12px;left:12px}.brand h1{font-size:20px}#mobile{display:grid;bottom:125px}}
-</style>
-</head>
+:root{--lime:#d8ff43;--glass:rgba(7,13,20,.78);--line:#ffffff24}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc4d0;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;z-index:3;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 12px 40px #0003;border-radius:16px}
+.brand{top:14px;left:14px;padding:12px 16px}.eyebrow{font-size:9px;letter-spacing:3px;color:var(--lime);font-weight:900}.brand h1{font-size:21px;line-height:1;margin:5px 0 0;font-weight:950;letter-spacing:-.8px}.brand h1 span{color:var(--lime)}
+.stats{top:14px;right:14px;padding:10px 14px;display:flex;gap:17px}.stat small{display:block;color:#aab8c1;font-size:9px;letter-spacing:1.5px;font-weight:800}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.stat em{font-size:9px;color:var(--lime);font-style:normal}
+.mission{left:14px;bottom:14px;width:min(330px,calc(100vw - 28px));padding:14px}.tag{font-size:9px;color:var(--lime);letter-spacing:2px;font-weight:900}.mission h2{font-size:17px;margin:5px 0}.mission p{font-size:11px;color:#c1cbd0;line-height:1.45;margin:0 0 11px}.actions{display:flex;gap:8px}.btn{border:0;border-radius:9px;padding:10px 12px;background:var(--lime);color:#111;font-weight:900;font-size:11px;cursor:pointer}.btn.secondary{background:#ffffff18;color:#fff;border:1px solid var(--line)}
+.help{right:14px;bottom:14px;padding:12px 14px;color:#dbe4e9;font-size:10px;line-height:1.6}.help b{color:var(--lime)}
+#mobile{position:fixed;z-index:5;right:14px;bottom:135px;display:none;grid-template-columns:58px 58px 58px;grid-template-rows:52px 52px;gap:7px}.pad{border:1px solid #ffffff66;border-radius:14px;background:#101923cc;color:white;font-size:22px;font-weight:900;touch-action:none;box-shadow:0 5px 15px #0004}.pad:active{background:var(--lime);color:#111}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+#toast{position:fixed;z-index:8;top:88px;left:50%;transform:translateX(-50%);background:#101820e8;border:1px solid var(--line);border-radius:30px;padding:10px 16px;font-size:11px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}#toast.show{opacity:1}
+#speedo{position:fixed;right:16px;bottom:18px;z-index:3;text-align:right;text-shadow:0 2px 8px #0008;font-weight:900;font-size:34px;display:none}#speedo small{display:block;font-size:9px;letter-spacing:2px;color:var(--lime)}
+#loading{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(140deg,#152532,#273e48);font-weight:900;letter-spacing:2px;transition:opacity .5s}
+#loading span{color:var(--lime)}
+@media(max-width:700px){.brand{top:10px;left:10px;padding:10px 12px}.brand h1{font-size:17px}.stats{top:76px;left:10px;right:auto;gap:12px;padding:8px 11px}.stat strong{font-size:16px}.help{display:none}.mission{left:10px;bottom:10px;width:min(285px,calc(100vw - 20px));padding:11px}.mission h2{font-size:15px}.mission p{font-size:10px;margin-bottom:8px}.btn{padding:9px;font-size:10px}#mobile{display:grid;right:10px;bottom:120px;grid-template-columns:48px 48px 48px;grid-template-rows:46px 46px;gap:5px}#speedo{display:block;bottom:12px;right:12px;font-size:25px}}
+</style></head>
 <body>
-<div id="map"></div>
-<div class="panel brand"><div class="eyebrow">DRIVING STORIES · CASTILLA Y LEÓN</div><h1>VALLADOLID <span>DRIVER</span></h1></div>
-<div class="panel stats"><div class="stat"><small>VELOCIDAD</small><strong id="speed">0</strong> <em>KM/H</em></div><div class="stat"><small>RECORRIDO</small><strong id="distance">0.0</strong> <em>KM</em></div><div class="stat"><small>CRÉDITOS</small><strong id="credits">250</strong></div></div>
-<div class="panel mission"><div class="tag">TRABAJO DISPONIBLE</div><h2 id="missionTitle">Un paseo por Pucela</h2><p id="missionText">Recorre las calles de Valladolid. Elige un destino y llega hasta él para completar el encargo.</p><div class="actions"><button class="btn" id="start">ACEPTAR ENCARGO</button><button class="btn secondary" id="reset">REINICIAR</button></div></div>
-<div class="panel help"><b>CONTROLES</b><br>W / ↑ Acelerar<br>S / ↓ Frenar · A/D Girar<br>ESPACIO Freno de mano<br><span style="color:#9eabb2">En móvil, usa los botones.</span></div>
+<div id="game"></div>
+<div class="hud brand"><div class="eyebrow">OPEN CITY · CASTILLA Y LEÓN</div><h1>VALLADOLID <span>DRIVER</span></h1></div>
+<div class="hud stats"><div class="stat"><small>VELOCIDAD</small><strong id="speed">0</strong> <em>KM/H</em></div><div class="stat"><small>RECORRIDO</small><strong id="distance">0.00</strong> <em>KM</em></div><div class="stat"><small>CRÉDITOS</small><strong id="credits">250</strong></div></div>
+<div class="hud mission"><div class="tag">ENCARGO DE LA CIUDAD</div><h2 id="missionTitle">Paseo por Pucela</h2><p id="missionText">Conduce por una recreación 3D inspirada en Valladolid. Recoge el siguiente punto de control.</p><div class="actions"><button class="btn" id="accept">ACEPTAR ENCARGO</button><button class="btn secondary" id="reset">REINICIAR</button></div></div>
+<div class="hud help"><b>CONTROLES</b><br>W / ↑ Acelerar<br>S / ↓ Frenar · A/D Girar<br>ESPACIO Freno de mano<br>Explora la ciudad y llega a los anillos verdes.</div>
 <div id="mobile"><button class="pad up" data-key="ArrowUp">▲</button><button class="pad left" data-key="ArrowLeft">◀</button><button class="pad down" data-key="ArrowDown">▼</button><button class="pad right" data-key="ArrowRight">▶</button></div>
-<div id="toast"></div>
-<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
-<script>
+<div id="speedo"><span id="speedBig">0</span><small>KM/H</small></div><div id="toast"></div><div id="loading">CARGANDO <span>VALLADOLID 3D</span>…</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
 (()=>{
-const start=[-4.7286,41.6475]; // Plaza de Zorrilla
-const destinations=[
- {name:'Plaza Mayor',coords:[-4.7247,41.6520],reward:120,desc:'Entrega completada en el corazón histórico de Valladolid.'},
- {name:'Campo Grande',coords:[-4.7270,41.6458],reward:90,desc:'Has llegado al pulmón verde de la ciudad.'},
- {name:'Estadio José Zorrilla',coords:[-4.7665,41.6446],reward:180,desc:'Encargo completado junto al estadio.'},
- {name:'Plaza de San Pablo',coords:[-4.7240,41.6550],reward:130,desc:'Entrega completada en el entorno monumental.'},
- {name:'Las Cortes',coords:[-4.7704,41.6402],reward:160,desc:'Has llegado a las Cortes de Castilla y León.'}
-];
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:start,zoom:16.5,pitch:62,bearing:0,antialias:true,attributionControl:true});
-map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'top-right');
-let carMarker, targetMarker, target=null, speed=0, heading=0, distance=0, credits=250, running=false, last=performance.now(), keys={}, lastToast=0;
-const el=id=>document.getElementById(id);
-function toast(t){el('toast').textContent=t;el('toast').classList.add('show');clearTimeout(lastToast);lastToast=setTimeout(()=>el('toast').classList.remove('show'),2300)}
-function carNode(){let d=document.createElement('div');d.className='car';d.innerHTML='<div class="body"></div><div class="glass"></div><div class="rear"></div><div class="light"></div><div class="wheel"></div>';return d}
-function add3DBuildings(){
- const layers=map.getStyle().layers||[];
- let label=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field']);
- const before=label?label.id:undefined;
- try{map.addLayer({id:'3d-buildings',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],3],0,'#9aa7ad',30,'#64757e',100,'#40535e'],'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],3],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.88}},before)}catch(e){console.warn('No se pudieron cargar edificios 3D',e)}
-}
-map.on('load',()=>{
- add3DBuildings();
- carMarker=new maplibregl.Marker({element:carNode(),anchor:'center',rotationAlignment:'map'}).setLngLat(start).addTo(map);
- destinations.forEach((d,i)=>{let node=document.createElement('div');node.className='dest';node.title=d.name;node.addEventListener('click',()=>selectDestination(i));new maplibregl.Marker({element:node}).setLngLat(d.coords).addTo(map)});
- toast('Valladolid cargado · ¡Arranca cuando quieras!');
-});
-let pos=start.slice();
-function selectDestination(i){target=destinations[i];if(targetMarker)targetMarker.remove();let n=document.createElement('div');n.className='dest';n.style.transform='scale(1.5)';targetMarker=new maplibregl.Marker({element:n}).setLngLat(target.coords).addTo(map);el('missionTitle').textContent=target.name;el('missionText').textContent='Destino seleccionado. Conduce hasta el marcador verde para cobrar '+target.reward+' créditos.';el('start').textContent='CAMBIAR DESTINO';toast('Destino: '+target.name)}
-el('start').addEventListener('click',()=>{if(!target){selectDestination(0)}running=true;toast('Encargo aceptado · ¡Buen viaje!')});
-el('reset').addEventListener('click',()=>{pos=start.slice();speed=0;heading=0;distance=0;running=false;target=null;if(targetMarker){targetMarker.remove();targetMarker=null}if(carMarker)carMarker.setLngLat(pos);map.easeTo({center:pos,zoom:16.5,pitch:62,bearing:0,duration:900});updateHUD();toast('Vehículo reiniciado')});
-function updateHUD(){el('speed').textContent=Math.round(speed);el('distance').textContent=distance.toFixed(1);el('credits').textContent=credits}
-function hav(a,b){let R=6371000,p1=a[1]*Math.PI/180,p2=b[1]*Math.PI/180,dp=(b[1]-a[1])*Math.PI/180,dl=(b[0]-a[0])*Math.PI/180;let x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
-function frame(now){let dt=Math.min((now-last)/1000,.05);last=now;
- let accel=keys.ArrowUp||keys.KeyW, brake=keys.ArrowDown||keys.KeyS, left=keys.ArrowLeft||keys.KeyA, right=keys.ArrowRight||keys.KeyD, hand=keys.Space;
- if(accel)speed+=34*dt;else speed-=8*dt;if(brake)speed-=55*dt;if(hand)speed-=70*dt;speed=Math.max(0,Math.min(115,speed));
- let steer=(left?-1:0)+(right?1:0);if(speed>2)heading=(heading+steer*dt*(1.15+speed/45)*Math.sign(speed))%360;
- if(speed>0.2){let meters=speed/3.6*dt;let rad=heading*Math.PI/180;let lat=pos[1]+Math.cos(rad)*meters/111320;let lng=pos[0]+Math.sin(rad)*meters/(111320*Math.cos(pos[1]*Math.PI/180));let next=[lng,lat];distance+=hav(pos,next)/1000;pos=next}
- if(carMarker){carMarker.setLngLat(pos);carMarker.setRotation(0);map.jumpTo({center:pos,bearing:heading,pitch:62,zoom:16.5})}
- if(target&&hav(pos,target.coords)<35){credits+=target.reward;toast('¡Encargo completado! +'+target.reward+' créditos');el('missionText').textContent=target.desc+' Elige otro destino para continuar.';target=null;if(targetMarker){targetMarker.remove();targetMarker=null}running=false}
- updateHUD();requestAnimationFrame(frame)}
-document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.code===' ' ? 'Space':e.code]=true});
-document.addEventListener('keyup',e=>{keys[e.code===' ' ? 'Space':e.code]=false});
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc4d0);scene.fog=new THREE.Fog(0x9fc4d0,170,650);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x59604a,2.1));
+const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-100,180,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=mat(0x6f9162),asphalt=mat(0x343b42),sidewalk=mat(0xb9b5a8),line=mat(0xe9e3cb),white=mat(0xf4f1e8),dark=mat(0x18222b),glass=mat(0x294653,.3,.45),lime=mat(0xd8ff43,.35),red=mat(0xb74732),roof=mat(0x56545a);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const city=new THREE.Group();scene.add(city);
+function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function road(x,z,w,d){box(city,w,.12,d,asphalt,x,.0,z);if(w>d){for(let a=-w/2+5;a<w/2-3;a+=12)box(city,3,.015,.16,line,x+a,.13,z)}else{for(let a=-d/2+5;a<d/2-3;a+=12)box(city,.16,.015,3,line,x,.13,z)}}
+road(0,0,24,1100);road(0,0,1100,24);
+for(let p=-240;p<=240;p+=80){if(p!==0){road(p,0,18,1100);road(0,p,1100,18)}}
+function building(x,z,w,d,h,color){let g=new THREE.Group();g.position.set(x,0,z);city.add(g);let body=box(g,w,h,d,mat(color),0,.15,0);box(g,w+1,.7,d+1,roof,0,h+.15,0);
+const floors=Math.max(2,Math.floor(h/3.5));for(let f=0;f<floors;f++){let y=1.5+f*3.2;for(let xx=-w/2+2;xx<w/2-1;xx+=4){let win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.45,.12),glass);win.position.set(xx,y,d/2+.07);g.add(win);let win2=win.clone();win2.position.z=-d/2-.07;g.add(win2)}}
+return g}
+const palette=[0xc9a98b,0xd7c8ae,0xb7b9b3,0xd0b7a0,0xaab8b8,0xc6b7a1,0xe0d5c1];
+for(let x=-260;x<=260;x+=40)for(let z=-260;z<=260;z+=40){if(Math.abs(x)<20||Math.abs(z)<20)continue;let w=20+Math.random()*12,d=20+Math.random()*12,h=10+Math.random()*35;building(x+(Math.random()-.5)*7,z+(Math.random()-.5)*7,w,d,h,palette[Math.floor(Math.random()*palette.length)])}
+function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),mat(0x76513a));trunk.position.set(x,1.5,z);trunk.castShadow=true;city.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4,1),mat(0x477b4c));crown.position.set(x,4,z);crown.castShadow=true;city.add(crown)}
+// Plaza and park green spaces
+const park=new THREE.Mesh(new THREE.PlaneGeometry(58,78),mat(0x719b61));park.rotation.x=-Math.PI/2;park.position.set(-65,.02,55);city.add(park);
+for(let x=-88;x<=-42;x+=9)for(let z=25;z<=85;z+=12)tree(x,z);
+for(let x=-90;x<=-40;x+=10)box(city,1,.1,1,sidewalk,x,.12,18);
+function landmark(name,x,z,color){let g=new THREE.Group();g.position.set(x,0,z);city.add(g);box(g,34,2,28,mat(color),0,.1,0);for(let i=0;i<5;i++)box(g,5,16+(i%2)*5,5,mat(color===0xb84d39?0xc15b43:0xd5c8ad),-12+i*6,2,-7);let tower=box(g,8,35,8,mat(0xbab09b),0,2,-12);box(g,10,2,10,roof,0,37,-12);let sign=new THREE.Mesh(new THREE.TorusGeometry(5,.35,8,32),lime);sign.position.set(0,13,17);sign.rotation.x=Math.PI/2;g.add(sign);return g}
+landmark('Plaza Mayor',0,-105,0xb84d39);
+landmark('Catedral',105,-105,0xd1c3a9);
+landmark('Estadio',160,160,0x89969d);
+// Stadium bowl
+const stadium=new THREE.Mesh(new THREE.CylinderGeometry(33,38,12,32,1,true),mat(0x8b9296));stadium.position.set(160,6,160);stadium.castShadow=true;city.add(stadium);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(48,28),mat(0x3c8b4e));field.rotation.x=-Math.PI/2;field.position.set(160,1,160);city.add(field);
+// road-side lamps
+for(let x=-220;x<=220;x+=40){for(let z of [-17,17]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,7,6),dark);pole.position.set(x,3.5,z);city.add(pole);let lamp=new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),mat(0xffedb5));lamp.position.set(x,7,z);city.add(lamp)}}
+function makeCar(){let root=new THREE.Group();const chassis=box(root,2.25,.65,4.4,mat(0xc9e02e,.32,.25),0,.8,0);chassis.position.y=1.05;let cabin=box(root,1.7,1.0,2.2,mat(0x283f4d,.25,.35),0,1.5,-.25);cabin.position.y=1.85;let hood=box(root,2.05,.28,1.2,mat(0xd8ed46,.28,.2),0,1.35,1.45);hood.position.y=1.35;
+for(let x of [-1.12,1.12])for(let z of [-1.45,1.45]){let tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),dark);tire.rotation.z=Math.PI/2;tire.position.set(x,.55,z);tire.castShadow=true;root.add(tire);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0xbfc6c9,.3,.7));hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);root.add(hub)}
+for(let x of [-.72,.72]){let head=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.12),mat(0xfff1bd,.2));head.position.set(x,1.18,2.22);root.add(head);let tail=new THREE.Mesh(new THREE.BoxGeometry(.45,.2,.12),mat(0xe53a2e));tail.position.set(x,1.1,-2.22);root.add(tail)}
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.4,24),new THREE.MeshBasicMaterial({color:0x101820,transparent:true,opacity:.25}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(root);return root}
+const car=makeCar();let pos=new THREE.Vector3(0,0,55),heading=0,speed=0,dist=0,credits=250,keys={},target=null,accepted=false,last=performance.now();
+car.position.copy(pos);
+const jobs=[{name:'Plaza Mayor',p:new THREE.Vector3(0,0,-105),reward:120},{name:'Campo Grande',p:new THREE.Vector3(-65,0,55),reward:90},{name:'Catedral de Valladolid',p:new THREE.Vector3(105,0,-105),reward:150},{name:'Estadio José Zorrilla',p:new THREE.Vector3(160,0,160),reward:180}];
+const marker=new THREE.Group();let ring=new THREE.Mesh(new THREE.TorusGeometry(4,.45,10,40),lime);ring.rotation.x=Math.PI/2;marker.add(ring);let beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,8,8),new THREE.MeshBasicMaterial({color:0xd8ff43,transparent:true,opacity:.35}));beam.position.y=4;marker.add(beam);scene.add(marker);marker.visible=false;
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function chooseJob(){let j=jobs[Math.floor(Math.random()*jobs.length)];target=j;marker.position.copy(j.p);marker.position.y=.35;marker.visible=true;$('missionTitle').textContent=j.name;$('missionText').textContent='Llega al anillo luminoso para completar la entrega y ganar '+j.reward+' créditos.';$('accept').textContent='CAMBIAR ENCARGO';accepted=true;toast('Nuevo destino: '+j.name)}
+$('accept').onclick=()=>{if(!target)chooseJob();accepted=true;toast('Encargo aceptado. ¡A conducir!')};
+$('reset').onclick=()=>{pos.set(0,0,55);heading=0;speed=0;dist=0;target=null;marker.visible=false;accepted=false;$('missionTitle').textContent='Paseo por Pucela';$('missionText').textContent='Conduce por una recreación 3D inspirada en Valladolid. Recoge el siguiente punto de control.';car.position.copy(pos);updateHUD();toast('Vehículo reiniciado')};
+function updateHUD(){$('speed').textContent=Math.round(Math.abs(speed)*3.6);$('speedBig').textContent=Math.round(Math.abs(speed)*3.6);$('distance').textContent=dist.toFixed(2);$('credits').textContent=credits}
+function collides(x,z){for(let o of city.children){if(o.userData.block&&Math.abs(x-o.position.x)<o.userData.block[0]&&Math.abs(z-o.position.z)<o.userData.block[1])return true}return false}
+function tick(now){let dt=Math.min((now-last)/1000,.04);last=now;
+const up=keys.ArrowUp||keys.KeyW,down=keys.ArrowDown||keys.KeyS,left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD,hand=keys.Space;
+if(up)speed+=15*dt;else speed-=2.2*dt;if(down)speed-=22*dt;if(hand)speed*=Math.max(0,1-5*dt);speed=THREE.MathUtils.clamp(speed,-5,34);
+let steer=(left?1:0)-(right?1:0);if(Math.abs(speed)>.4)heading+=steer*dt*(.9+Math.abs(speed)*.045)*Math.sign(speed);
+let old=pos.clone();pos.x+=Math.sin(heading)*speed*dt;pos.z+=Math.cos(heading)*speed*dt;
+if(Math.abs(pos.x)>520||Math.abs(pos.z)>520){pos.copy(old);speed=0}
+car.position.set(pos.x,0,pos.z);car.rotation.y=heading;car.rotation.z=steer*-.045*Math.min(1,Math.abs(speed)/15);
+dist+=pos.distanceTo(old)/1000; 
+if(target&&pos.distanceTo(target.p)<10){credits+=target.reward;toast('¡Entrega completada! +'+target.reward+' créditos');target=null;marker.visible=false;accepted=false;$('missionTitle').textContent='Encargo completado';$('missionText').textContent='Buen trabajo. Acepta otro encargo para seguir explorando.';$('accept').textContent='NUEVO ENCARGO'}
+marker.rotation.y+=dt*.8;marker.position.y=.35+Math.sin(now*.003)*.4;
+const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));const desired=car.position.clone().addScaledVector(forward,-11).add(new THREE.Vector3(0,6.3,0));camera.position.lerp(desired,1-Math.pow(.001,dt));const look=car.position.clone().addScaledVector(forward,5).add(new THREE.Vector3(0,1.6,0));camera.lookAt(look);
+updateHUD();renderer.render(scene,camera);requestAnimationFrame(tick)}
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.code===' '? 'Space':e.code]=true});
+document.addEventListener('keyup',e=>keys[e.code===' '? 'Space':e.code]=false);
 document.querySelectorAll('.pad').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-requestAnimationFrame(frame);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+$('loading').style.opacity='0';setTimeout(()=>$('loading').remove(),600);toast('Ciudad 3D lista · ¡Arranca!');
+requestAnimationFrame(tick);
 })();
-</script>
-</body></html>
+</script></body></html>
