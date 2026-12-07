@@ -6,27 +6,57 @@ import {
   LANDMARK_BUILDINGS
 } from "./map-data.js";
 
-function createTextures() {
+function createProceduralTextures() {
+  // 1. Fachada castellana con cornisas, balcones y ventanas con reflejo
   const winCanvas = document.createElement("canvas");
-  winCanvas.width = 128;
-  winCanvas.height = 256;
+  winCanvas.width = 256;
+  winCanvas.height = 512;
   const wctx = winCanvas.getContext("2d");
-  wctx.fillStyle = "#d6cfc2";
-  wctx.fillRect(0, 0, 128, 256);
 
-  wctx.fillStyle = "#bfb5a4";
-  for (let y = 0; y < 256; y += 32) {
-    wctx.fillRect(0, y, 128, 4);
+  // Revoque piedra/crema con ligera variación
+  wctx.fillStyle = "#dfd6c7";
+  wctx.fillRect(0, 0, 256, 512);
+
+  // Molduras horizontales entre plantas
+  for (let y = 0; y < 512; y += 64) {
+    wctx.fillStyle = "#c4b7a3";
+    wctx.fillRect(0, y, 256, 6);
+    wctx.fillStyle = "#ede6da";
+    wctx.fillRect(0, y + 6, 256, 3);
   }
 
-  for (let y = 8; y < 248; y += 32) {
-    for (let x = 10; x < 118; x += 28) {
-      const lit = (x + y) % 3 === 0;
-      wctx.fillStyle = lit ? "#fef08a" : "#1e293b";
-      wctx.fillRect(x, y, 16, 20);
-      wctx.strokeStyle = "#78716c";
-      wctx.lineWidth = 1.5;
-      wctx.strokeRect(x, y, 16, 20);
+  // Ventanas con marco, cristal reflejante y barandilla de balcón
+  for (let y = 14; y < 490; y += 64) {
+    for (let x = 18; x < 230; x += 56) {
+      // Marco exterior
+      wctx.fillStyle = "#f5f0e6";
+      wctx.fillRect(x - 3, y - 3, 38, 46);
+
+      // Cristal con degradado de cielo
+      const grad = wctx.createLinearGradient(x, y, x + 32, y + 40);
+      const lit = (x + y) % 5 === 0;
+      if (lit) {
+        grad.addColorStop(0, "#fef08a");
+        grad.addColorStop(1, "#f59e0b");
+      } else {
+        grad.addColorStop(0, "#334155");
+        grad.addColorStop(0.5, "#64748b");
+        grad.addColorStop(1, "#1e293b");
+      }
+      wctx.fillStyle = grad;
+      wctx.fillRect(x, y, 32, 40);
+
+      // Cruceta de ventana
+      wctx.fillStyle = "#e2e8f0";
+      wctx.fillRect(x + 15, y, 2, 40);
+      wctx.fillRect(x, y + 18, 32, 2);
+
+      // Barandilla de forja inferior
+      wctx.fillStyle = "#18181b";
+      wctx.fillRect(x - 4, y + 28, 40, 2);
+      for (let bx = x - 2; bx <= x + 34; bx += 5) {
+        wctx.fillRect(bx, y + 28, 1.5, 14);
+      }
     }
   }
 
@@ -35,38 +65,81 @@ function createTextures() {
   facadeTex.wrapT = THREE.RepeatWrapping;
   facadeTex.colorSpace = THREE.SRGBColorSpace;
 
+  // 2. Asfalto realista con grano, desgaste de rodadura y marcas viales nítidas
   const roadCanvas = document.createElement("canvas");
-  roadCanvas.width = 128;
-  roadCanvas.height = 128;
+  roadCanvas.width = 256;
+  roadCanvas.height = 256;
   const rctx = roadCanvas.getContext("2d");
-  rctx.fillStyle = "#262930";
-  rctx.fillRect(0, 0, 128, 128);
 
-  rctx.fillStyle = "#cbd5e1";
-  rctx.fillRect(4, 0, 3, 128);
-  rctx.fillRect(121, 0, 3, 128);
+  rctx.fillStyle = "#272a30";
+  rctx.fillRect(0, 0, 256, 256);
 
+  // Grano de asfalto
+  for (let i = 0; i < 4500; i++) {
+    const rx = Math.random() * 256;
+    const ry = Math.random() * 256;
+    const shade = 30 + Math.floor(Math.random() * 28);
+    rctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
+    rctx.fillRect(rx, ry, 2, 2);
+  }
+
+  // Huellas oscuras de neumáticos en los dos carriles
+  rctx.fillStyle = "rgba(15, 17, 21, 0.28)";
+  rctx.fillRect(42, 0, 48, 256);
+  rctx.fillRect(166, 0, 48, 256);
+
+  // Líneas blancas laterales y bordillo
+  rctx.fillStyle = "#e2e8f0";
+  rctx.fillRect(10, 0, 4, 256);
+  rctx.fillRect(242, 0, 4, 256);
+
+  // Línea central discontinua
   rctx.fillStyle = "#f8fafc";
-  rctx.fillRect(62, 12, 4, 42);
-  rctx.fillRect(62, 76, 4, 42);
+  rctx.fillRect(125, 18, 6, 84);
+  rctx.fillRect(125, 146, 6, 84);
 
   const roadTex = new THREE.CanvasTexture(roadCanvas);
   roadTex.wrapS = THREE.RepeatWrapping;
   roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.colorSpace = THREE.SRGBColorSpace;
+  roadTex.anisotropy = 8;
 
-  return { facadeTex, roadTex };
+  // 3. Adoquín / loseta de acera castellana
+  const swCanvas = document.createElement("canvas");
+  swCanvas.width = 128;
+  swCanvas.height = 128;
+  const sctx = swCanvas.getContext("2d");
+  sctx.fillStyle = "#a8a29e";
+  sctx.fillRect(0, 0, 128, 128);
+  sctx.strokeStyle = "#78716c";
+  sctx.lineWidth = 1;
+  for (let i = 0; i <= 128; i += 16) {
+    sctx.beginPath();
+    sctx.moveTo(i, 0);
+    sctx.lineTo(i, 128);
+    sctx.stroke();
+    sctx.beginPath();
+    sctx.moveTo(0, i);
+    sctx.lineTo(128, i);
+    sctx.stroke();
+  }
+  const sidewalkTex = new THREE.CanvasTexture(swCanvas);
+  sidewalkTex.wrapS = THREE.RepeatWrapping;
+  sidewalkTex.wrapT = THREE.RepeatWrapping;
+  sidewalkTex.colorSpace = THREE.SRGBColorSpace;
+
+  return { facadeTex, roadTex, sidewalkTex };
 }
 
 export class ValladolidCity {
   constructor(scene, quality = "mobile") {
     this.scene = scene;
     this.quality = quality;
-    this.textures = createTextures();
+    this.textures = createProceduralTextures();
     this.colliders = [];
     this.roadSegments = [];
     this.allRoads = [];
-    this.buildingMeshes = [];
+    this.waterJets = [];
   }
 
   build(osmData) {
@@ -89,26 +162,31 @@ export class ValladolidCity {
       this.buildProceduralValladolidBlocks();
     }
 
-    this.buildTreesAndStreetFurniture();
+    this.buildTreesAndStreetlamps();
   }
 
   buildGround() {
+    const tex = this.textures.sidewalkTex.clone();
+    tex.needsUpdate = true;
+    tex.repeat.set(220, 220);
+
     const groundGeo = new THREE.PlaneGeometry(2400, 2400);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      roughness: 0.92,
-      metalness: 0.05
+      map: tex,
+      color: 0xbcb6ae,
+      roughness: 0.9,
+      metalness: 0.04
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.05;
+    ground.position.y = -0.04;
     ground.receiveShadow = this.quality === "high";
     this.scene.add(ground);
   }
 
   buildParks() {
     const grassMat = new THREE.MeshStandardMaterial({
-      color: 0x3f7d3a,
+      color: 0x366e32,
       roughness: 0.95
     });
 
@@ -131,15 +209,15 @@ export class ValladolidCity {
   }
 
   buildRoadNetwork(roads) {
-    const roadMat = new THREE.MeshStandardMaterial({
-      map: this.textures.roadTex,
-      roughness: 0.85,
-      metalness: 0.08
+    const sidewalkMat = new THREE.MeshStandardMaterial({
+      map: this.textures.sidewalkTex,
+      color: 0xd6d3d1,
+      roughness: 0.88
     });
 
-    const sidewalkMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      roughness: 0.9
+    const zebraMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.6
     });
 
     for (const road of roads) {
@@ -168,130 +246,251 @@ export class ValladolidCity {
           width
         });
 
-        const swGeo = new THREE.PlaneGeometry(width + 4.5, len + 2);
+        // Acera elevada con bordillo
+        const swGeo = new THREE.BoxGeometry(width + 5.2, 0.14, len + 2.4);
         const swMesh = new THREE.Mesh(swGeo, sidewalkMat);
-        swMesh.rotation.x = -Math.PI / 2;
-        swMesh.rotation.z = -angle;
-        swMesh.position.set(midX, 0.03, midZ);
+        swMesh.rotation.y = angle;
+        swMesh.position.set(midX, 0.04, midZ);
+        swMesh.receiveShadow = this.quality === "high";
         this.scene.add(swMesh);
 
+        // Calzada de asfalto con textura granulada
         const texClone = this.textures.roadTex.clone();
         texClone.needsUpdate = true;
         texClone.repeat.set(1, Math.max(1, Math.round(len / 14)));
 
-        const segMat = roadMat.clone();
-        segMat.map = texClone;
+        const segMat = new THREE.MeshStandardMaterial({
+          map: texClone,
+          roughness: 0.78,
+          metalness: 0.12
+        });
 
-        const geo = new THREE.PlaneGeometry(width, len + 1.5);
+        const geo = new THREE.PlaneGeometry(width, len + 1.6);
         const mesh = new THREE.Mesh(geo, segMat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.rotation.z = -angle;
-        mesh.position.set(midX, 0.06, midZ);
+        mesh.position.set(midX, 0.12, midZ);
         mesh.receiveShadow = this.quality === "high";
         this.scene.add(mesh);
+
+        // Pasos de cebra en tramos largos
+        if (len > 38) {
+          const ux = dx / len;
+          const uz = dz / len;
+          const zx = a.x + ux * 6;
+          const zz = a.z + uz * 6;
+          const zebraGroup = new THREE.Group();
+          zebraGroup.position.set(zx, 0.13, zz);
+          zebraGroup.rotation.y = angle;
+
+          for (let sx = -width * 0.38; sx <= width * 0.38; sx += 1.4) {
+            const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 3.2), zebraMat);
+            stripe.rotation.x = -Math.PI / 2;
+            stripe.position.x = sx;
+            zebraGroup.add(stripe);
+          }
+          this.scene.add(zebraGroup);
+        }
       }
     }
   }
 
   buildPlazasAndMonuments() {
-    const pmCenter = geoToLocal(41.6521, -4.7285);
-    const pmGeo = new THREE.BoxGeometry(82, 0.12, 92);
-    const pmMat = new THREE.MeshStandardMaterial({
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.65 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x292524, metalness: 0.78, roughness: 0.3 });
+    const arcadeRedMat = new THREE.MeshStandardMaterial({
       color: 0x991b1b,
-      roughness: 0.85
+      map: this.textures.facadeTex,
+      roughness: 0.75
     });
-    const pmFloor = new THREE.Mesh(pmGeo, pmMat);
-    pmFloor.position.set(pmCenter.x, 0.05, pmCenter.z);
+
+    // 1. PLAZA MAYOR DE VALLADOLID con soportales perimetrales y Conde Ansúrez
+    const pmCenter = geoToLocal(41.6521, -4.7285);
+    const pmFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(84, 0.14, 96),
+      new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.85 })
+    );
+    pmFloor.position.set(pmCenter.x, 0.06, pmCenter.z);
+    pmFloor.receiveShadow = this.quality === "high";
     this.scene.add(pmFloor);
 
-    const pedGeo = new THREE.CylinderGeometry(2.2, 2.8, 3.6, 12);
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
-    const pedestal = new THREE.Mesh(pedGeo, stoneMat);
-    pedestal.position.set(pmCenter.x, 1.8, pmCenter.z);
-    this.scene.add(pedestal);
+    // Soportales con columnas alrededor de la Plaza Mayor (Lados Este, Oeste y Sur)
+    const buildArcadeSide = (cx, cz, length, isHorizontal) => {
+      const group = new THREE.Group();
+      const depth = 7;
+      const height = 16;
 
-    const statueGeo = new THREE.CylinderGeometry(0.9, 1.1, 2.8, 10);
-    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.7, roughness: 0.35 });
-    const statue = new THREE.Mesh(statueGeo, bronzeMat);
-    statue.position.set(pmCenter.x, 4.9, pmCenter.z);
-    this.scene.add(statue);
+      // Cuerpo superior sobre los soportales
+      const upper = new THREE.Mesh(
+        new THREE.BoxGeometry(isHorizontal ? length : depth, height - 4.5, isHorizontal ? depth : length),
+        arcadeRedMat
+      );
+      upper.position.set(0, 4.5 + (height - 4.5) * 0.5, 0);
+      group.add(upper);
 
+      // Tejado inclinado oscuro
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(isHorizontal ? length + 1 : depth + 1, 1.4, isHorizontal ? depth + 1 : length + 1),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+      );
+      roof.position.set(0, height + 0.6, 0);
+      group.add(roof);
+
+      // Columnas de piedra de los soportales
+      const step = 5.5;
+      for (let offset = -length * 0.46; offset <= length * 0.46; offset += step) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.5, 10), stoneMat);
+        if (isHorizontal) col.position.set(offset, 2.25, depth * 0.42);
+        else col.position.set(depth * 0.42, 2.25, offset);
+        group.add(col);
+      }
+
+      group.position.set(cx, 0, cz);
+      this.scene.add(group);
+      this.addCollider(
+        cx,
+        cz,
+        isHorizontal ? length : depth,
+        isHorizontal ? depth : length,
+        "Soportales Plaza Mayor"
+      );
+    };
+
+    buildArcadeSide(pmCenter.x + 43, pmCenter.z, 86, false);
+    buildArcadeSide(pmCenter.x - 43, pmCenter.z, 86, false);
+    buildArcadeSide(pmCenter.x, pmCenter.z + 48, 86, true);
+
+    // Estatua del Conde Ansúrez
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.8, 4.2), stoneMat);
+    pedestal.position.set(pmCenter.x, 1.9, pmCenter.z);
+    const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.1, 3.2, 12), bronzeMat);
+    statue.position.set(pmCenter.x, 5.3, pmCenter.z);
+    this.scene.add(pedestal, statue);
     this.addCollider(pmCenter.x, pmCenter.z, 5.5, 5.5, "Monumento Conde Ansúrez");
 
+    // 2. FUENTE REAL DE LA PLAZA DE ZORRILLA (estanque escalonado + agua brillante + surtidores)
     const pzCenter = geoToLocal(41.64875, -4.7287);
-    const basinGeo = new THREE.CylinderGeometry(11, 11.5, 1.1, 24);
-    const waterMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      roughness: 0.15,
-      metalness: 0.6
-    });
-    const basin = new THREE.Mesh(basinGeo, waterMat);
-    basin.position.set(pzCenter.x, 0.55, pzCenter.z);
-    this.scene.add(basin);
-
-    const jetGeo = new THREE.ConeGeometry(3.5, 5.5, 16);
-    const jetMat = new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9,
+      roughness: 0.08,
+      metalness: 0.2,
+      transmission: 0.5,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.88
     });
-    const jet = new THREE.Mesh(jetGeo, jetMat);
-    jet.position.set(pzCenter.x, 3.2, pzCenter.z);
-    this.scene.add(jet);
 
-    this.addCollider(pzCenter.x, pzCenter.z, 22, 22, "Fuente Plaza de Zorrilla");
+    const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 12.0, 0.9, 32), stoneMat);
+    outerRim.position.set(pzCenter.x, 0.45, pzCenter.z);
+    const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(11.0, 11.0, 0.95, 32), waterMat);
+    waterPool.position.set(pzCenter.x, 0.48, pzCenter.z);
 
+    const midTier = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.0, 1.8, 24), stoneMat);
+    midTier.position.set(pzCenter.x, 0.9, pzCenter.z);
+    const topCup = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 1.6, 1.4, 20), stoneMat);
+    topCup.position.set(pzCenter.x, 2.3, pzCenter.z);
+
+    this.scene.add(outerRim, waterPool, midTier, topCup);
+
+    // Surtidores verticales de espuma blanca (sin cono sólido feo)
+    const foamMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.85 });
+    const centerJet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 4.2, 12), foamMat);
+    centerJet.position.set(pzCenter.x, 4.2, pzCenter.z);
+    this.scene.add(centerJet);
+    this.waterJets.push(centerJet);
+
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      const subJet = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 2.4, 8), foamMat);
+      subJet.position.set(pzCenter.x + Math.cos(a) * 4.2, 2.4, pzCenter.z + Math.sin(a) * 4.2);
+      subJet.rotation.z = -Math.cos(a) * 0.22;
+      subJet.rotation.x = Math.sin(a) * 0.22;
+      this.scene.add(subJet);
+      this.waterJets.push(subJet);
+    }
+
+    this.addCollider(pzCenter.x, pzCenter.z, 23, 23, "Fuente Plaza de Zorrilla");
+
+    // 3. MONUMENTO A CRISTÓBAL COLÓN (Plaza de Colón)
     const colCenter = geoToLocal(41.6446, -4.7264);
-    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 2.2, 16), stoneMat);
-    colBase.position.set(colCenter.x, 1.1, colCenter.z);
-    this.scene.add(colBase);
-
-    const colTower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 11, 12), stoneMat);
-    colTower.position.set(colCenter.x, 7.2, colCenter.z);
-    this.scene.add(colTower);
-
+    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.2, 2.4, 20), stoneMat);
+    colBase.position.set(colCenter.x, 1.2, colCenter.z);
+    const colPillar = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.5, 11.5, 16), stoneMat);
+    colPillar.position.set(colCenter.x, 7.6, colCenter.z);
+    const colGlobe = new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 16), bronzeMat);
+    colGlobe.position.set(colCenter.x, 14.2, colCenter.z);
+    this.scene.add(colBase, colPillar, colGlobe);
     this.addCollider(colCenter.x, colCenter.z, 15, 15, "Monumento a Colón");
   }
 
   buildLandmarks() {
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 });
+
     for (const lm of LANDMARK_BUILDINGS) {
       const pos = geoToLocal(lm.lat, lm.lon);
       let color = 0xd6c7b2;
-      if (lm.style === "ayuntamiento") color = 0xb91c1c;
-      else if (lm.style === "palacio") color = 0xd97706;
-      else if (lm.style === "station") color = 0xc2410c;
-      else if (lm.style === "pavilion") color = 0x15803d;
+      if (lm.style === "ayuntamiento") color = 0x991b1b;
+      else if (lm.style === "palacio") color = 0xb45309;
+      else if (lm.style === "station") color = 0x9a3412;
+      else if (lm.style === "pavilion") color = 0x166534;
 
       const mat = new THREE.MeshStandardMaterial({
         color,
         map: this.textures.facadeTex,
-        roughness: 0.75
+        roughness: 0.72
       });
 
-      const geo = new THREE.BoxGeometry(lm.width, lm.height, lm.depth);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(pos.x, lm.height * 0.5, pos.z);
-      mesh.rotation.y = lm.rotation;
-      mesh.castShadow = this.quality === "high";
-      mesh.receiveShadow = this.quality === "high";
-      this.scene.add(mesh);
+      const buildingGroup = new THREE.Group();
+      buildingGroup.position.set(pos.x, 0, pos.z);
+      buildingGroup.rotation.y = lm.rotation;
 
+      const body = new THREE.Mesh(new THREE.BoxGeometry(lm.width, lm.height, lm.depth), mat);
+      body.position.y = lm.height * 0.5;
+      body.castShadow = this.quality === "high";
+      body.receiveShadow = this.quality === "high";
+      buildingGroup.add(body);
+
+      // Cornisa y tejado perimetral
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(lm.width + 1.2, 1.2, lm.depth + 1.2), roofMat);
+      roof.position.y = lm.height + 0.6;
+      buildingGroup.add(roof);
+
+      // Torre del reloj del Ayuntamiento
       if (lm.style === "ayuntamiento") {
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(7, 13, 7),
-          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 })
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(7.5, 14, 7.5), mat);
+        tower.position.set(0, lm.height + 7, 0);
+        const clockFace = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.8, 1.8, 0.4, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
         );
-        tower.position.set(pos.x, lm.height + 6.5, pos.z);
-        this.scene.add(tower);
+        clockFace.rotation.x = Math.PI / 2;
+        clockFace.position.set(0, lm.height + 10, 3.8);
+        buildingGroup.add(tower, clockFace);
       }
 
+      // Torreones esquineros de la Academia de Caballería
+      if (lm.style === "palacio") {
+        const cornerOffsets = [
+          [lm.width * 0.46, lm.depth * 0.46],
+          [-lm.width * 0.46, lm.depth * 0.46],
+          [lm.width * 0.46, -lm.depth * 0.46],
+          [-lm.width * 0.46, -lm.depth * 0.46]
+        ];
+        for (const [ox, oz] of cornerOffsets) {
+          const turret = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, lm.height + 7, 12), mat);
+          turret.position.set(ox, (lm.height + 7) * 0.5, oz);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(3.6, 5.5, 12), roofMat);
+          spire.position.set(ox, lm.height + 9.5, oz);
+          buildingGroup.add(turret, spire);
+        }
+      }
+
+      this.scene.add(buildingGroup);
       const maxDim = Math.max(lm.width, lm.depth);
       this.addCollider(pos.x, pos.z, maxDim * 0.85, maxDim * 0.85, lm.name);
     }
   }
 
   buildOSMBuildings(buildings) {
-    const palette = [0xe2d9c8, 0xd6cbb8, 0xc9beaa, 0xdfd3c3, 0xd4c4b0];
+    const palette = [0xe6dccb, 0xd8ccb8, 0xcbc0ac, 0xe0d4c3, 0xd4c5b0];
 
     for (const b of buildings) {
       const pts = b.coords.map(([lat, lon]) => geoToLocal(lat, lon));
@@ -322,7 +521,7 @@ export class ValladolidCity {
       const mat = new THREE.MeshStandardMaterial({
         color,
         map: this.textures.facadeTex,
-        roughness: 0.8
+        roughness: 0.78
       });
 
       const mesh = new THREE.Mesh(extrudeGeo, mat);
@@ -354,7 +553,9 @@ export class ValladolidCity {
   }
 
   buildProceduralValladolidBlocks() {
-    const palette = [0xe2d9c8, 0xd6cbb8, 0xcabca6, 0xd9cbb8, 0xc7b9a5];
+    const palette = [0xe6dccb, 0xd8ccb8, 0xcbc0ac, 0xdfd3c2, 0xd1c2ad];
+    const tileRoofMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
+
     let seed = 17;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
@@ -368,121 +569,21 @@ export class ValladolidCity {
 
         const w = 22 + rand() * 10;
         const d = 22 + rand() * 10;
-        const h = 13 + rand() * 15;
+        const h = 14 + rand() * 16;
         const color = palette[Math.floor(rand() * palette.length)];
+
+        const tex = this.textures.facadeTex.clone();
+        tex.needsUpdate = true;
+        tex.repeat.set(Math.max(1, Math.round(w / 10)), Math.max(1, Math.round(h / 12)));
 
         const mat = new THREE.MeshStandardMaterial({
           color,
-          map: this.textures.facadeTex,
-          roughness: 0.82
+          map: tex,
+          roughness: 0.78
         });
 
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
         mesh.position.set(x, h * 0.5, z);
         if (this.quality === "high") {
           mesh.castShadow = true;
-          mesh.receiveShadow = true;
-        }
-        this.scene.add(mesh);
-
-        this.addCollider(x, z, w, d, "Manzana Valladolid");
-      }
-    }
-  }
-
-  buildTreesAndStreetFurniture() {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0x2d6a32, roughness: 0.85 });
-
-    const trunkGeo = new THREE.CylinderGeometry(0.45, 0.65, 3.8, 6);
-    const crownGeo = new THREE.DodecahedronGeometry(3.4, 1);
-
-    const treeGroup = new THREE.Group();
-    const cgMin = geoToLocal(41.6482, -4.7322);
-    const cgMax = geoToLocal(41.6446, -4.7272);
-
-    let count = 0;
-    const maxTrees = this.quality === "mobile" ? 95 : 180;
-
-    for (let x = cgMin.x; x <= cgMax.x; x += 22) {
-      for (let z = cgMin.z; z <= cgMax.z; z += 22) {
-        if (count >= maxTrees) break;
-        const jx = x + ((x * 13) % 9) - 4;
-        const jz = z + ((z * 17) % 9) - 4;
-        if (this.isPointOnRoad(jx, jz, 11)) continue;
-
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.set(jx, 1.9, jz);
-        treeGroup.add(trunk);
-
-        const crown = new THREE.Mesh(crownGeo, crownMat);
-        crown.position.set(jx, 5.2, jz);
-        treeGroup.add(crown);
-        count++;
-      }
-    }
-    this.scene.add(treeGroup);
-  }
-
-  addCollider(cx, cz, width, depth, name) {
-    this.colliders.push({
-      minX: cx - width * 0.5,
-      maxX: cx + width * 0.5,
-      minZ: cz - depth * 0.5,
-      maxZ: cz + depth * 0.5,
-      name
-    });
-  }
-
-  isPointOnRoad(x, z, margin = 12) {
-    for (const seg of this.roadSegments) {
-      const dist = pointToSegmentDist(x, z, seg.ax, seg.az, seg.bx, seg.bz);
-      if (dist < seg.width * 0.5 + margin) return true;
-    }
-    return false;
-  }
-
-  isInsidePark(x, z) {
-    return x > -340 && x < 90 && z > 20 && z < 510;
-  }
-
-  getNearestStreet(x, z) {
-    let bestDist = Infinity;
-    let bestRoad = { name: "Centro de Valladolid", zone: "Valladolid" };
-
-    for (const seg of this.roadSegments) {
-      const d = pointToSegmentDist(x, z, seg.ax, seg.az, seg.bx, seg.bz);
-      if (d < bestDist) {
-        bestDist = d;
-        bestRoad = seg;
-      }
-    }
-
-    if (bestDist > 65 && this.isInsidePark(x, z)) {
-      return { name: "Parque del Campo Grande", zone: "Pulmón Verde · Valladolid" };
-    }
-
-    return {
-      name: bestRoad.name,
-      zone: bestRoad.zone || "Valladolid"
-    };
-  }
-}
-
-export function pointToSegmentDist(px, pz, ax, az, bx, bz) {
-  const vx = bx - ax;
-  const vz = bz - az;
-  const wx = px - ax;
-  const wz = pz - az;
-
-  const c1 = vx * wx + vz * wz;
-  if (c1 <= 0) return Math.hypot(px - ax, pz - az);
-
-  const c2 = vx * vx + vz * vz;
-  if (c2 <= c1) return Math.hypot(px - bx, pz - bz);
-
-  const b = c1 / c2;
-  const pbx = ax + b * vx;
-  const pbz = az + b * vz;
-  return Math.hypot(px - pbx, pz - pbz);
-               }
+          mesh.re
