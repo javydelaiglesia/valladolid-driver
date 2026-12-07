@@ -75,21 +75,4 @@ export class PlayerVehicle {
     // Parachoques delantero y trasero + alerón sutil
     const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.35, 0.35), darkTrimMat);
     frontBumper.position.set(0, 0.45, 2.15);
-    car.add(frontBumper);
-
-    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.35, 0.35), darkTrimMat);
-    rearBumper.position.set(0, 0.45, -2.15);
-    car.add(rearBumper);
-
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 0.28), darkTrimMat);
-    spoiler.position.set(0, 1.06, -2.05);
-    car.add(spoiler);
-
-    // Faros delanteros LED
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-    const hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
-    hlLeft.position.set(0.68, 0.72, 2.24);
-    const hlRight = hlLeft.clone();
-    hlRight.position.x = -0.68;
-    car.add
-    
+    car.
