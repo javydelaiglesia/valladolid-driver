@@ -1,323 +1,488 @@
 import * as THREE from "three";
+import {
+  geoToLocal,
+  EMBEDDED_ROADS,
+  PARK_AREAS,
+  LANDMARK_BUILDINGS
+} from "./map-data.js";
 
-export class PlayerVehicle {
+function createTextures() {
+  const winCanvas = document.createElement("canvas");
+  winCanvas.width = 128;
+  winCanvas.height = 256;
+  const wctx = winCanvas.getContext("2d");
+  wctx.fillStyle = "#d6cfc2";
+  wctx.fillRect(0, 0, 128, 256);
+
+  wctx.fillStyle = "#bfb5a4";
+  for (let y = 0; y < 256; y += 32) {
+    wctx.fillRect(0, y, 128, 4);
+  }
+
+  for (let y = 8; y < 248; y += 32) {
+    for (let x = 10; x < 118; x += 28) {
+      const lit = (x + y) % 3 === 0;
+      wctx.fillStyle = lit ? "#fef08a" : "#1e293b";
+      wctx.fillRect(x, y, 16, 20);
+      wctx.strokeStyle = "#78716c";
+      wctx.lineWidth = 1.5;
+      wctx.strokeRect(x, y, 16, 20);
+    }
+  }
+
+  const facadeTex = new THREE.CanvasTexture(winCanvas);
+  facadeTex.wrapS = THREE.RepeatWrapping;
+  facadeTex.wrapT = THREE.RepeatWrapping;
+  facadeTex.colorSpace = THREE.SRGBColorSpace;
+
+  const roadCanvas = document.createElement("canvas");
+  roadCanvas.width = 128;
+  roadCanvas.height = 128;
+  const rctx = roadCanvas.getContext("2d");
+  rctx.fillStyle = "#262930";
+  rctx.fillRect(0, 0, 128, 128);
+
+  rctx.fillStyle = "#cbd5e1";
+  rctx.fillRect(4, 0, 3, 128);
+  rctx.fillRect(121, 0, 3, 128);
+
+  rctx.fillStyle = "#f8fafc";
+  rctx.fillRect(62, 12, 4, 42);
+  rctx.fillRect(62, 76, 4, 42);
+
+  const roadTex = new THREE.CanvasTexture(roadCanvas);
+  roadTex.wrapS = THREE.RepeatWrapping;
+  roadTex.wrapT = THREE.RepeatWrapping;
+  roadTex.colorSpace = THREE.SRGBColorSpace;
+
+  return { facadeTex, roadTex };
+}
+
+export class ValladolidCity {
   constructor(scene, quality = "mobile") {
     this.scene = scene;
     this.quality = quality;
-
-    // Estado físico del coche
-    this.position = new THREE.Vector3(0, 0, 0);
-    this.heading = Math.PI; // radianes (0 = -Z Norte, PI = +Z Sur)
-    this.speed = 0; // m/s
-    this.steerAngle = 0;
-    this.angularVelocity = 0;
-
-    // Parámetros de conducción ágil estilo GTA urbano
-    this.maxSpeedForward = 38; // ~137 km/h
-    this.maxSpeedReverse = -14; // ~50 km/h
-    this.acceleration = 24;
-    this.brakeForce = 42;
-    this.friction = 7.5;
-    this.maxSteer = 0.65;
-
-    // Cámara en tercera persona (0: Chase dinámico, 1: Lejana, 2: Capó)
-    this.cameraMode = 0;
-    this.camPos = new THREE.Vector3(0, 8, -15);
-    this.camLook = new THREE.Vector3(0, 1.5, 0);
-
-    this.wheels = [];
-    this.frontWheelPivots = [];
-    this.brakeLights = [];
-    this.headLights = [];
-
-    this.mesh = this.buildCarMesh();
-    this.scene.add(this.mesh);
+    this.textures = createTextures();
+    this.colliders = [];
+    this.roadSegments = [];
+    this.allRoads = [];
+    this.buildingMeshes = [];
   }
 
-  buildCarMesh() {
-    const car = new THREE.Group();
+  build(osmData) {
+    this.buildGround();
+    this.buildParks();
 
-    // Carrocería principal deportiva (rojo burdeos / metálico)
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      metalness: 0.55,
-      roughness: 0.25
-    });
+    const knownNames = new Set(EMBEDDED_ROADS.map((r) => r.name.toLowerCase()));
+    const extraRoads = ((osmData && osmData.extraRoads) || []).filter(
+      (r) => r.name && !knownNames.has(r.name.toLowerCase())
+    );
+    this.allRoads = [...EMBEDDED_ROADS, ...extraRoads];
 
-    const darkTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x111827,
-      roughness: 0.7
-    });
+    this.buildRoadNetwork(this.allRoads);
+    this.buildPlazasAndMonuments();
+    this.buildLandmarks();
 
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      metalness: 0.9,
-      roughness: 0.1
-    });
-
-    // Chasis inferior
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.65, 4.45), bodyMat);
-    chassis.position.y = 0.65;
-    chassis.castShadow = this.quality === "high";
-    car.add(chassis);
-
-    // Cabina / Habitáculo
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.58, 2.35), glassMat);
-    cabin.position.set(0, 1.22, -0.2);
-    cabin.castShadow = this.quality === "high";
-    car.add(cabin);
-
-    // Techo pintado
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.08, 2.15), bodyMat);
-    roof.position.set(0, 1.52, -0.22);
-    car.add(roof);
-
-    // Parachoques delantero y trasero + alerón sutil
-    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.35, 0.35), darkTrimMat);
-    frontBumper.position.set(0, 0.45, 2.15);
-    car.add(frontBumper);
-
-    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.35, 0.35), darkTrimMat);
-    rearBumper.position.set(0, 0.45, -2.15);
-    car.add(rearBumper);
-
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 0.28), darkTrimMat);
-    spoiler.position.set(0, 1.06, -2.05);
-    car.add(spoiler);
-
-    // Faros delanteros LED
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-    const hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
-    hlLeft.position.set(0.68, 0.72, 2.24);
-    const hlRight = hlLeft.clone();
-    hlRight.position.x = -0.68;
-    car.add(hlLeft, hlRight);
-    this.headLights.push(hlLeft, hlRight);
-
-    // Pilotos traseros de freno
-    const tailMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
-    const tlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.08), tailMat);
-    tlLeft.position.set(0.66, 0.74, -2.24);
-    const tlRight = tlLeft.clone();
-    tlRight.position.x = -0.66;
-    car.add(tlLeft, tlRight);
-    this.brakeLights.push(tlLeft, tlRight);
-
-    // 4 Ruedas con llantas
-    const tireGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 16);
-    tireGeo.rotateZ(Math.PI / 2);
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
-
-    const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 10);
-    rimGeo.rotateZ(Math.PI / 2);
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 });
-
-    const wheelCoords = [
-      { x: 0.98, z: 1.38, front: true },
-      { x: -0.98, z: 1.38, front: true },
-      { x: 0.98, z: -1.38, front: false },
-      { x: -0.98, z: -1.38, front: false }
-    ];
-
-    for (const wc of wheelCoords) {
-      const pivot = new THREE.Group();
-      pivot.position.set(wc.x, 0.38, wc.z);
-
-      const wheelGroup = new THREE.Group();
-      const tire = new THREE.Mesh(tireGeo, tireMat);
-      const rim = new THREE.Mesh(rimGeo, rimMat);
-      wheelGroup.add(tire, rim);
-
-      pivot.add(wheelGroup);
-      car.add(pivot);
-
-      this.wheels.push(wheelGroup);
-      if (wc.front) this.frontWheelPivots.push(pivot);
-    }
-
-    return car;
-  }
-
-  spawnAt(x, z, heading) {
-    this.position.set(x, 0, z);
-    this.heading = heading;
-    this.speed = 0;
-    this.steerAngle = 0;
-    this.syncMesh();
-
-    // Posicionar cámara inmediatamente detrás
-    const backX = Math.sin(this.heading);
-    const backZ = Math.cos(this.heading);
-    this.camPos.set(x - backX * 9.5, 4.4, z - backZ * 9.5);
-    this.camLook.set(x + backX * 4, 1.4, z + backZ * 4);
-  }
-
-  update(dt, input, colliders) {
-    // 1. Aceleración y frenado
-    const braking = input.brake || input.handbrake;
-
-    if (input.forward) {
-      if (this.speed < 0) {
-        this.speed += this.brakeForce * dt;
-      } else {
-        this.speed += this.acceleration * dt;
-      }
-    } else if (input.brake) {
-      if (this.speed > 0.5) {
-        this.speed -= this.brakeForce * dt;
-      } else {
-        this.speed -= this.acceleration * 0.72 * dt;
-      }
+    if (osmData && osmData.buildings && osmData.buildings.length > 25) {
+      this.buildOSMBuildings(osmData.buildings);
     } else {
-      // Rozamiento natural al soltar acelerador
-      if (Math.abs(this.speed) < 0.2) {
-        this.speed = 0;
-      } else {
-        this.speed -= Math.sign(this.speed) * this.friction * dt;
+      this.buildProceduralValladolidBlocks();
+    }
+
+    this.buildTreesAndStreetFurniture();
+  }
+
+  buildGround() {
+    const groundGeo = new THREE.PlaneGeometry(2400, 2400);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      roughness: 0.92,
+      metalness: 0.05
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    ground.receiveShadow = this.quality === "high";
+    this.scene.add(ground);
+  }
+
+  buildParks() {
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: 0x3f7d3a,
+      roughness: 0.95
+    });
+
+    for (const park of PARK_AREAS) {
+      const shape = new THREE.Shape();
+      park.coords.forEach(([lat, lon], idx) => {
+        const pt = geoToLocal(lat, lon);
+        if (idx === 0) shape.moveTo(pt.x, -pt.z);
+        else shape.lineTo(pt.x, -pt.z);
+      });
+      shape.closePath();
+
+      const geo = new THREE.ShapeGeometry(shape);
+      const mesh = new THREE.Mesh(geo, grassMat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.02;
+      mesh.receiveShadow = this.quality === "high";
+      this.scene.add(mesh);
+    }
+  }
+
+  buildRoadNetwork(roads) {
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: this.textures.roadTex,
+      roughness: 0.85,
+      metalness: 0.08
+    });
+
+    const sidewalkMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.9
+    });
+
+    for (const road of roads) {
+      const pts = road.coords.map(([lat, lon]) => geoToLocal(lat, lon));
+      const width = road.width || 12;
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 1) continue;
+
+        const midX = (a.x + b.x) * 0.5;
+        const midZ = (a.z + b.z) * 0.5;
+        const angle = Math.atan2(dx, dz);
+
+        this.roadSegments.push({
+          name: road.name,
+          zone: road.zone || "Valladolid",
+          ax: a.x,
+          az: a.z,
+          bx: b.x,
+          bz: b.z,
+          width
+        });
+
+        const swGeo = new THREE.PlaneGeometry(width + 4.5, len + 2);
+        const swMesh = new THREE.Mesh(swGeo, sidewalkMat);
+        swMesh.rotation.x = -Math.PI / 2;
+        swMesh.rotation.z = -angle;
+        swMesh.position.set(midX, 0.03, midZ);
+        this.scene.add(swMesh);
+
+        const texClone = this.textures.roadTex.clone();
+        texClone.needsUpdate = true;
+        texClone.repeat.set(1, Math.max(1, Math.round(len / 14)));
+
+        const segMat = roadMat.clone();
+        segMat.map = texClone;
+
+        const geo = new THREE.PlaneGeometry(width, len + 1.5);
+        const mesh = new THREE.Mesh(geo, segMat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.rotation.z = -angle;
+        mesh.position.set(midX, 0.06, midZ);
+        mesh.receiveShadow = this.quality === "high";
+        this.scene.add(mesh);
+      }
+    }
+  }
+
+  buildPlazasAndMonuments() {
+    const pmCenter = geoToLocal(41.6521, -4.7285);
+    const pmGeo = new THREE.BoxGeometry(82, 0.12, 92);
+    const pmMat = new THREE.MeshStandardMaterial({
+      color: 0x991b1b,
+      roughness: 0.85
+    });
+    const pmFloor = new THREE.Mesh(pmGeo, pmMat);
+    pmFloor.position.set(pmCenter.x, 0.05, pmCenter.z);
+    this.scene.add(pmFloor);
+
+    const pedGeo = new THREE.CylinderGeometry(2.2, 2.8, 3.6, 12);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+    const pedestal = new THREE.Mesh(pedGeo, stoneMat);
+    pedestal.position.set(pmCenter.x, 1.8, pmCenter.z);
+    this.scene.add(pedestal);
+
+    const statueGeo = new THREE.CylinderGeometry(0.9, 1.1, 2.8, 10);
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.7, roughness: 0.35 });
+    const statue = new THREE.Mesh(statueGeo, bronzeMat);
+    statue.position.set(pmCenter.x, 4.9, pmCenter.z);
+    this.scene.add(statue);
+
+    this.addCollider(pmCenter.x, pmCenter.z, 5.5, 5.5, "Monumento Conde Ansúrez");
+
+    const pzCenter = geoToLocal(41.64875, -4.7287);
+    const basinGeo = new THREE.CylinderGeometry(11, 11.5, 1.1, 24);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.15,
+      metalness: 0.6
+    });
+    const basin = new THREE.Mesh(basinGeo, waterMat);
+    basin.position.set(pzCenter.x, 0.55, pzCenter.z);
+    this.scene.add(basin);
+
+    const jetGeo = new THREE.ConeGeometry(3.5, 5.5, 16);
+    const jetMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.85
+    });
+    const jet = new THREE.Mesh(jetGeo, jetMat);
+    jet.position.set(pzCenter.x, 3.2, pzCenter.z);
+    this.scene.add(jet);
+
+    this.addCollider(pzCenter.x, pzCenter.z, 22, 22, "Fuente Plaza de Zorrilla");
+
+    const colCenter = geoToLocal(41.6446, -4.7264);
+    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 2.2, 16), stoneMat);
+    colBase.position.set(colCenter.x, 1.1, colCenter.z);
+    this.scene.add(colBase);
+
+    const colTower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 11, 12), stoneMat);
+    colTower.position.set(colCenter.x, 7.2, colCenter.z);
+    this.scene.add(colTower);
+
+    this.addCollider(colCenter.x, colCenter.z, 15, 15, "Monumento a Colón");
+  }
+
+  buildLandmarks() {
+    for (const lm of LANDMARK_BUILDINGS) {
+      const pos = geoToLocal(lm.lat, lm.lon);
+      let color = 0xd6c7b2;
+      if (lm.style === "ayuntamiento") color = 0xb91c1c;
+      else if (lm.style === "palacio") color = 0xd97706;
+      else if (lm.style === "station") color = 0xc2410c;
+      else if (lm.style === "pavilion") color = 0x15803d;
+
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        map: this.textures.facadeTex,
+        roughness: 0.75
+      });
+
+      const geo = new THREE.BoxGeometry(lm.width, lm.height, lm.depth);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(pos.x, lm.height * 0.5, pos.z);
+      mesh.rotation.y = lm.rotation;
+      mesh.castShadow = this.quality === "high";
+      mesh.receiveShadow = this.quality === "high";
+      this.scene.add(mesh);
+
+      if (lm.style === "ayuntamiento") {
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(7, 13, 7),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 })
+        );
+        tower.position.set(pos.x, lm.height + 6.5, pos.z);
+        this.scene.add(tower);
+      }
+
+      const maxDim = Math.max(lm.width, lm.depth);
+      this.addCollider(pos.x, pos.z, maxDim * 0.85, maxDim * 0.85, lm.name);
+    }
+  }
+
+  buildOSMBuildings(buildings) {
+    const palette = [0xe2d9c8, 0xd6cbb8, 0xc9beaa, 0xdfd3c3, 0xd4c4b0];
+
+    for (const b of buildings) {
+      const pts = b.coords.map(([lat, lon]) => geoToLocal(lat, lon));
+      let cx = 0;
+      let cz = 0;
+      for (const p of pts) {
+        cx += p.x;
+        cz += p.z;
+      }
+      cx /= pts.length;
+      cz /= pts.length;
+
+      if (this.isPointOnRoad(cx, cz, 7)) continue;
+
+      const shape = new THREE.Shape();
+      pts.forEach((p, idx) => {
+        if (idx === 0) shape.moveTo(p.x, -p.z);
+        else shape.lineTo(p.x, -p.z);
+      });
+      shape.closePath();
+
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: b.height,
+        bevelEnabled: false
+      });
+
+      const color = palette[b.id % palette.length];
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        map: this.textures.facadeTex,
+        roughness: 0.8
+      });
+
+      const mesh = new THREE.Mesh(extrudeGeo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.05;
+      if (this.quality === "high") {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+      this.scene.add(mesh);
+
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.z < minZ) minZ = p.z;
+        if (p.z > maxZ) maxZ = p.z;
+      }
+      if (maxX - minX > 3 && maxZ - minZ > 3) {
+        this.colliders.push({
+          minX,
+          maxX,
+          minZ,
+          maxZ,
+          name: b.name || "Edificio Valladolid"
+        });
+      }
+    }
+  }
+
+  buildProceduralValladolidBlocks() {
+    const palette = [0xe2d9c8, 0xd6cbb8, 0xcabca6, 0xd9cbb8, 0xc7b9a5];
+    let seed = 17;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let x = -460; x <= 460; x += 42) {
+      for (let z = -520; z <= 680; z += 42) {
+        if (this.isPointOnRoad(x, z, 24)) continue;
+        if (this.isInsidePark(x, z)) continue;
+
+        const w = 22 + rand() * 10;
+        const d = 22 + rand() * 10;
+        const h = 13 + rand() * 15;
+        const color = palette[Math.floor(rand() * palette.length)];
+
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          map: this.textures.facadeTex,
+          roughness: 0.82
+        });
+
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, h * 0.5, z);
+        if (this.quality === "high") {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+        this.scene.add(mesh);
+
+        this.addCollider(x, z, w, d, "Manzana Valladolid");
+      }
+    }
+  }
+
+  buildTreesAndStreetFurniture() {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0x2d6a32, roughness: 0.85 });
+
+    const trunkGeo = new THREE.CylinderGeometry(0.45, 0.65, 3.8, 6);
+    const crownGeo = new THREE.DodecahedronGeometry(3.4, 1);
+
+    const treeGroup = new THREE.Group();
+    const cgMin = geoToLocal(41.6482, -4.7322);
+    const cgMax = geoToLocal(41.6446, -4.7272);
+
+    let count = 0;
+    const maxTrees = this.quality === "mobile" ? 95 : 180;
+
+    for (let x = cgMin.x; x <= cgMax.x; x += 22) {
+      for (let z = cgMin.z; z <= cgMax.z; z += 22) {
+        if (count >= maxTrees) break;
+        const jx = x + ((x * 13) % 9) - 4;
+        const jz = z + ((z * 17) % 9) - 4;
+        if (this.isPointOnRoad(jx, jz, 11)) continue;
+
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.set(jx, 1.9, jz);
+        treeGroup.add(trunk);
+
+        const crown = new THREE.Mesh(crownGeo, crownMat);
+        crown.position.set(jx, 5.2, jz);
+        treeGroup.add(crown);
+        count++;
+      }
+    }
+    this.scene.add(treeGroup);
+  }
+
+  addCollider(cx, cz, width, depth, name) {
+    this.colliders.push({
+      minX: cx - width * 0.5,
+      maxX: cx + width * 0.5,
+      minZ: cz - depth * 0.5,
+      maxZ: cz + depth * 0.5,
+      name
+    });
+  }
+
+  isPointOnRoad(x, z, margin = 12) {
+    for (const seg of this.roadSegments) {
+      const dist = pointToSegmentDist(x, z, seg.ax, seg.az, seg.bx, seg.bz);
+      if (dist < seg.width * 0.5 + margin) return true;
+    }
+    return false;
+  }
+
+  isInsidePark(x, z) {
+    return x > -340 && x < 90 && z > 20 && z < 510;
+  }
+
+  getNearestStreet(x, z) {
+    let bestDist = Infinity;
+    let bestRoad = { name: "Centro de Valladolid", zone: "Valladolid" };
+
+    for (const seg of this.roadSegments) {
+      const d = pointToSegmentDist(x, z, seg.ax, seg.az, seg.bx, seg.bz);
+      if (d < bestDist) {
+        bestDist = d;
+        bestRoad = seg;
       }
     }
 
-    if (input.handbrake) {
-      this.speed -= Math.sign(this.speed) * this.brakeForce * 1.15 * dt;
-      if (Math.abs(this.speed) < 0.4) this.speed = 0;
+    if (bestDist > 65 && this.isInsidePark(x, z)) {
+      return { name: "Parque del Campo Grande", zone: "Pulmón Verde · Valladolid" };
     }
 
-    // Limitar velocidades
-    this.speed = Math.max(this.maxSpeedReverse, Math.min(this.maxSpeedForward, this.speed));
-
-    // Luces de freno dinámicas
-    const brakeColor = braking && Math.abs(this.speed) > 0.2 ? 0xff2222 : 0x7f1d1d;
-    for (const bl of this.brakeLights) {
-      bl.material.color.setHex(brakeColor);
-    }
-
-    // 2. Dirección progresiva (más suave a alta velocidad para control cómodo en móvil/PC)
-    const speedFactor = Math.min(1, Math.abs(this.speed) / 4.5);
-    const highSpeedDamp = 1 - Math.min(0.45, Math.abs(this.speed) / 65);
-    const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-
-    this.steerAngle += (targetSteer * this.maxSteer * highSpeedDamp - this.steerAngle) * Math.min(1, dt * 10);
-
-    const reverseDir = this.speed >= 0 ? 1 : -1;
-    const driftBonus = input.handbrake ? 1.32 : 1.0;
-    this.heading += this.steerAngle * speedFactor * 2.45 * reverseDir * driftBonus * dt;
-
-    // 3. Desplazamiento y resolución de colisiones contra edificios de Valladolid
-    const fwdX = Math.sin(this.heading);
-    const fwdZ = Math.cos(this.heading);
-
-    const nextX = this.position.x + fwdX * this.speed * dt;
-    const nextZ = this.position.z + fwdZ * this.speed * dt;
-
-    const radius = 1.65;
-    let blockedX = false;
-    let blockedZ = false;
-
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      if (
-        nextX + radius > c.minX &&
-        nextX - radius < c.maxX &&
-        this.position.z + radius > c.minZ &&
-        this.position.z - radius < c.maxZ
-      ) {
-        blockedX = true;
-      }
-      if (
-        this.position.x + radius > c.minX &&
-        this.position.x - radius < c.maxX &&
-        nextZ + radius > c.minZ &&
-        nextZ - radius < c.maxZ
-      ) {
-        blockedZ = true;
-      }
-    }
-
-    if (!blockedX) this.position.x = nextX;
-    if (!blockedZ) this.position.z = nextZ;
-
-    if (blockedX || blockedZ) {
-      this.speed *= 0.45; // Deslizamiento lateral sin quedarse atascado
-    }
-
-    // Límites del mapa jugable de Valladolid
-    this.position.x = Math.max(-650, Math.min(650, this.position.x));
-    this.position.z = Math.max(-680, Math.min(820, this.position.z));
-
-    // 4. Animación de ruedas
-    for (const p of this.frontWheelPivots) {
-      p.rotation.y = this.steerAngle * 0.65;
-    }
-    const wheelSpin = (this.speed * dt) / 0.38;
-    for (const w of this.wheels) {
-      w.rotation.x += wheelSpin;
-    }
-
-    this.syncMesh();
-  }
-
-  syncMesh() {
-    this.mesh.position.copy(this.position);
-    this.mesh.rotation.y = this.heading;
-  }
-
-  cycleCamera() {
-    this.cameraMode = (this.cameraMode + 1) % 3;
-  }
-
-  updateCamera(camera, dt) {
-    const fwdX = Math.sin(this.heading);
-    const fwdZ = Math.cos(this.heading);
-    const speedBoost = Math.min(2.8, Math.abs(this.speed) * 0.08);
-
-    let dist = 9.2 + speedBoost;
-    let height = 4.1 + speedBoost * 0.25;
-    let lookAhead = 5.5;
-
-    if (this.cameraMode === 1) {
-      // Cámara panorámica lejana
-      dist = 14.5 + speedBoost;
-      height = 7.2;
-      lookAhead = 7.0;
-    } else if (this.cameraMode === 2) {
-      // Cámara capó / inmersiva
-      dist = -0.35;
-      height = 1.62;
-      lookAhead = 14.0;
-    }
-
-    const desiredPos = new THREE.Vector3(
-      this.position.x - fwdX * dist,
-      this.position.y + height,
-      this.position.z - fwdZ * dist
-    );
-
-    const desiredLook = new THREE.Vector3(
-      this.position.x + fwdX * lookAhead,
-      this.position.y + 1.35,
-      this.position.z + fwdZ * lookAhead
-    );
-
-    const smooth = this.cameraMode === 2 ? 1 : Math.min(1, dt * 8.5);
-    this.camPos.lerp(desiredPos, smooth);
-    this.camLook.lerp(desiredLook, Math.min(1, dt * 12));
-
-    camera.position.copy(this.camPos);
-    camera.lookAt(this.camLook);
-  }
-
-  getSpeedKmh() {
-    return Math.round(Math.abs(this.speed) * 3.6);
-  }
-
-  getGear() {
-    if (this.speed < -0.5) return "R";
-    const kmh = this.getSpeedKmh();
-    if (kmh < 2) return "N";
-    if (kmh < 30) return "1";
-    if (kmh < 58) return "2";
-    if (kmh < 88) return "3";
-    if (kmh < 115) return "4";
-    return "5";
+    return {
+      name: bestRoad.name,
+      zone: bestRoad.zone || "Valladolid"
+    };
   }
 }
+
+export function pointToSegmentDist(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const wx = px - ax;
+  const wz = pz - az;
+
+  const c1 = vx * wx + vz * wz;
+  if (c1 <= 0) return Math.hypot(px - ax, pz - az);
+
+  const c2 = vx * vx + vz * vz;
+  if (c2 <= c1) return Math.hypot(px - bx, pz - bz);
+
+  const b = c1 / c2;
+  const pbx = ax + b * vx;
+  const pbz = az + b * vz;
+  return Math.hypot(px - pbx, pz - pbz);
+               }
