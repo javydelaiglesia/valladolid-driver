@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Valladolid Driver 3D — Driving Stories</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--lime:#d8ff43;--panel:rgba(9,15,20,.88);--muted:#aab7bf}
+*{box-sizing:border-box}html,body,#map{height:100%;width:100%;margin:0}body{overflow:hidden;background:#101820;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}#map{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font-size:9px!important;background:#101820b8!important;color:#ddd!important}.maplibregl-ctrl-attrib a{color:#d8ff43!important}
+.panel{position:absolute;z-index:5;background:var(--panel);border:1px solid #ffffff20;border-radius:15px;backdrop-filter:blur(14px);box-shadow:0 12px 35px #0005}
+.brand{top:14px;left:14px;padding:12px 16px}.eyebrow{font-size:9px;letter-spacing:3px;color:var(--lime);font-weight:900}.brand h1{font-size:23px;line-height:1;margin:5px 0 0;font-weight:950;letter-spacing:-1px}.brand h1 span{color:var(--lime)}
+.stats{top:14px;right:14px;padding:10px 14px;display:flex;gap:18px}.stat small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px;font-weight:800}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.stat em{font-size:10px;color:var(--lime);font-style:normal}
+.mission{left:14px;bottom:18px;width:min(310px,calc(100vw - 28px));padding:14px}.mission .tag{font-size:9px;color:var(--lime);letter-spacing:2px;font-weight:900}.mission h2{font-size:17px;margin:5px 0}.mission p{font-size:11px;color:#c1cbd0;line-height:1.4;margin:0 0 11px}.actions{display:flex;gap:8px}.btn{border:0;border-radius:9px;padding:10px 12px;background:var(--lime);color:#111;font-weight:900;font-size:11px;cursor:pointer}.btn.secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff25}
+.help{right:14px;bottom:18px;padding:10px 13px;color:#dbe4e9;font-size:10px;line-height:1.5;max-width:205px}.help b{color:var(--lime)}
+#toast{position:absolute;z-index:8;top:88px;left:50%;transform:translateX(-50%);background:#101820e8;border:1px solid #ffffff25;border-radius:30px;padding:9px 15px;font-size:11px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}#toast.show{opacity:1}
+.car{width:34px;height:62px;position:relative;filter:drop-shadow(0 7px 5px #0009);transform:translate(-50%,-50%)}.car .body{position:absolute;inset:2px 3px 4px;border-radius:10px 10px 8px 8px;background:linear-gradient(90deg,#7e9c09,#d8ff43 35%,#efffa0 53%,#91ad12);border:1px solid #f4ffae;box-shadow:inset 0 0 5px #fff8}.car .glass{position:absolute;left:8px;top:13px;width:18px;height:13px;background:linear-gradient(135deg,#203f52,#83a6b1);border:1px solid #c9e6ed;border-radius:4px 4px 2px 2px}.car .rear{position:absolute;left:8px;bottom:12px;width:18px;height:10px;background:#233c49;border-radius:2px 2px 4px 4px}.car .light{position:absolute;top:5px;left:7px;width:5px;height:3px;background:#fff9cb;box-shadow:13px 0 #fff9cb;border-radius:2px}.car .wheel{position:absolute;width:4px;height:12px;background:#101418;border-radius:3px;top:17px;left:0;box-shadow:27px 0 #101418,0 20px #101418,27px 20px #101418}
+.dest{width:17px;height:17px;border-radius:50%;background:var(--lime);border:4px solid #172028;box-shadow:0 0 0 3px #d8ff4380,0 5px 12px #0009}
+#mobile{position:absolute;z-index:7;right:14px;bottom:120px;display:none;grid-template-columns:52px 52px 52px;grid-template-rows:48px 48px;gap:6px}
+.pad{border:1px solid #ffffff55;border-radius:12px;background:#111d;color:white;font-size:21px;font-weight:900;touch-action:none}.pad:active{background:#d8ff43;color:#111}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+@media(max-width:700px){.stats{top:85px;left:14px;right:auto;gap:13px}.stat strong{font-size:17px}.help{display:none}.mission{bottom:12px}.brand{top:12px;left:12px}.brand h1{font-size:20px}#mobile{display:grid;bottom:125px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="panel brand"><div class="eyebrow">DRIVING STORIES · CASTILLA Y LEÓN</div><h1>VALLADOLID <span>DRIVER</span></h1></div>
+<div class="panel stats"><div class="stat"><small>VELOCIDAD</small><strong id="speed">0</strong> <em>KM/H</em></div><div class="stat"><small>RECORRIDO</small><strong id="distance">0.0</strong> <em>KM</em></div><div class="stat"><small>CRÉDITOS</small><strong id="credits">250</strong></div></div>
+<div class="panel mission"><div class="tag">TRABAJO DISPONIBLE</div><h2 id="missionTitle">Un paseo por Pucela</h2><p id="missionText">Recorre las calles de Valladolid. Elige un destino y llega hasta él para completar el encargo.</p><div class="actions"><button class="btn" id="start">ACEPTAR ENCARGO</button><button class="btn secondary" id="reset">REINICIAR</button></div></div>
+<div class="panel help"><b>CONTROLES</b><br>W / ↑ Acelerar<br>S / ↓ Frenar · A/D Girar<br>ESPACIO Freno de mano<br><span style="color:#9eabb2">En móvil, usa los botones.</span></div>
+<div id="mobile"><button class="pad up" data-key="ArrowUp">▲</button><button class="pad left" data-key="ArrowLeft">◀</button><button class="pad down" data-key="ArrowDown">▼</button><button class="pad right" data-key="ArrowRight">▶</button></div>
+<div id="toast"></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+(()=>{
+const start=[-4.7286,41.6475]; // Plaza de Zorrilla
+const destinations=[
+ {name:'Plaza Mayor',coords:[-4.7247,41.6520],reward:120,desc:'Entrega completada en el corazón histórico de Valladolid.'},
+ {name:'Campo Grande',coords:[-4.7270,41.6458],reward:90,desc:'Has llegado al pulmón verde de la ciudad.'},
+ {name:'Estadio José Zorrilla',coords:[-4.7665,41.6446],reward:180,desc:'Encargo completado junto al estadio.'},
+ {name:'Plaza de San Pablo',coords:[-4.7240,41.6550],reward:130,desc:'Entrega completada en el entorno monumental.'},
+ {name:'Las Cortes',coords:[-4.7704,41.6402],reward:160,desc:'Has llegado a las Cortes de Castilla y León.'}
+];
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:start,zoom:16.5,pitch:62,bearing:0,antialias:true,attributionControl:true});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'top-right');
+let carMarker, targetMarker, target=null, speed=0, heading=0, distance=0, credits=250, running=false, last=performance.now(), keys={}, lastToast=0;
+const el=id=>document.getElementById(id);
+function toast(t){el('toast').textContent=t;el('toast').classList.add('show');clearTimeout(lastToast);lastToast=setTimeout(()=>el('toast').classList.remove('show'),2300)}
+function carNode(){let d=document.createElement('div');d.className='car';d.innerHTML='<div class="body"></div><div class="glass"></div><div class="rear"></div><div class="light"></div><div class="wheel"></div>';return d}
+function add3DBuildings(){
+ const layers=map.getStyle().layers||[];
+ let label=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field']);
+ const before=label?label.id:undefined;
+ try{map.addLayer({id:'3d-buildings',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],3],0,'#9aa7ad',30,'#64757e',100,'#40535e'],'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],3],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.88}},before)}catch(e){console.warn('No se pudieron cargar edificios 3D',e)}
+}
+map.on('load',()=>{
+ add3DBuildings();
+ carMarker=new maplibregl.Marker({element:carNode(),anchor:'center',rotationAlignment:'map'}).setLngLat(start).addTo(map);
+ destinations.forEach((d,i)=>{let node=document.createElement('div');node.className='dest';node.title=d.name;node.addEventListener('click',()=>selectDestination(i));new maplibregl.Marker({element:node}).setLngLat(d.coords).addTo(map)});
+ toast('Valladolid cargado · ¡Arranca cuando quieras!');
+});
+let pos=start.slice();
+function selectDestination(i){target=destinations[i];if(targetMarker)targetMarker.remove();let n=document.createElement('div');n.className='dest';n.style.transform='scale(1.5)';targetMarker=new maplibregl.Marker({element:n}).setLngLat(target.coords).addTo(map);el('missionTitle').textContent=target.name;el('missionText').textContent='Destino seleccionado. Conduce hasta el marcador verde para cobrar '+target.reward+' créditos.';el('start').textContent='CAMBIAR DESTINO';toast('Destino: '+target.name)}
+el('start').addEventListener('click',()=>{if(!target){selectDestination(0)}running=true;toast('Encargo aceptado · ¡Buen viaje!')});
+el('reset').addEventListener('click',()=>{pos=start.slice();speed=0;heading=0;distance=0;running=false;target=null;if(targetMarker){targetMarker.remove();targetMarker=null}if(carMarker)carMarker.setLngLat(pos);map.easeTo({center:pos,zoom:16.5,pitch:62,bearing:0,duration:900});updateHUD();toast('Vehículo reiniciado')});
+function updateHUD(){el('speed').textContent=Math.round(speed);el('distance').textContent=distance.toFixed(1);el('credits').textContent=credits}
+function hav(a,b){let R=6371000,p1=a[1]*Math.PI/180,p2=b[1]*Math.PI/180,dp=(b[1]-a[1])*Math.PI/180,dl=(b[0]-a[0])*Math.PI/180;let x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+function frame(now){let dt=Math.min((now-last)/1000,.05);last=now;
+ let accel=keys.ArrowUp||keys.KeyW, brake=keys.ArrowDown||keys.KeyS, left=keys.ArrowLeft||keys.KeyA, right=keys.ArrowRight||keys.KeyD, hand=keys.Space;
+ if(accel)speed+=34*dt;else speed-=8*dt;if(brake)speed-=55*dt;if(hand)speed-=70*dt;speed=Math.max(0,Math.min(115,speed));
+ let steer=(left?-1:0)+(right?1:0);if(speed>2)heading=(heading+steer*dt*(1.15+speed/45)*Math.sign(speed))%360;
+ if(speed>0.2){let meters=speed/3.6*dt;let rad=heading*Math.PI/180;let lat=pos[1]+Math.cos(rad)*meters/111320;let lng=pos[0]+Math.sin(rad)*meters/(111320*Math.cos(pos[1]*Math.PI/180));let next=[lng,lat];distance+=hav(pos,next)/1000;pos=next}
+ if(carMarker){carMarker.setLngLat(pos);carMarker.setRotation(0);map.jumpTo({center:pos,bearing:heading,pitch:62,zoom:16.5})}
+ if(target&&hav(pos,target.coords)<35){credits+=target.reward;toast('¡Encargo completado! +'+target.reward+' créditos');el('missionText').textContent=target.desc+' Elige otro destino para continuar.';target=null;if(targetMarker){targetMarker.remove();targetMarker=null}running=false}
+ updateHUD();requestAnimationFrame(frame)}
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.code===' ' ? 'Space':e.code]=true});
+document.addEventListener('keyup',e=>{keys[e.code===' ' ? 'Space':e.code]=false});
+document.querySelectorAll('.pad').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
