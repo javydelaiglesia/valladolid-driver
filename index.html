@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Valladolid Driver 3D — Conducción Urbana en Tiempo Real</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Pantalla de carga e inicio -->
+  <div id="loading-screen" class="overlay-screen">
+    <div class="loader-card">
+      <div class="badge-city">CASTILLA Y LEÓN · 41.6488° N, 4.7285° O</div>
+      <h1>VALLADOLID <span>DRIVER 3D</span></h1>
+      <p class="subtitle">Cartografía real de Valladolid en entorno 3D navegable</p>
+
+      <div class="progress-wrapper">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+      <div id="loading-status" class="loading-status">Inicializando motor 3D...</div>
+
+      <div class="spawn-selector">
+        <label for="spawn-select">Punto de salida:</label>
+        <select id="spawn-select">
+          <option value="zorrilla">Plaza de Zorrilla (Centro)</option>
+          <option value="mayor">Plaza Mayor / Calle Santiago</option>
+          <option value="recoletos">Acera de Recoletos / Campo Grande</option>
+          <option value="paseo">Paseo de Zorrilla (Sur)</option>
+          <option value="colon">Plaza de Colón / Estación</option>
+        </select>
+      </div>
+
+      <div class="quality-selector">
+        <span>Rendimiento:</span>
+        <button type="button" class="q-btn active" data-quality="mobile">Móvil / Fluido</button>
+        <button type="button" class="q-btn" data-quality="medium">Medio</button>
+        <button type="button" class="q-btn" data-quality="high">Alto (Sombras)</button>
+      </div>
+
+      <button id="btn-start" class="btn-primary" disabled>CARGANDO MAPA...</button>
+
+      <div class="controls-hint">
+        <div><strong>PC:</strong> WASD / Flechas · Espacio (Freno mano) · C (Cámara) · R (Recolocar)</div>
+        <div><strong>Android / Táctil:</strong> Pedales y dirección en pantalla</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas WebGL 3D -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD del juego -->
+  <div id="hud" class="hud hidden">
+    <!-- Barra superior: Calle actual + Botones rápidos -->
+    <div class="hud-top">
+      <div class="street-banner">
+        <span class="street-label">UBICACIÓN ACTUAL</span>
+        <div id="current-street" class="street-name">Plaza de Zorrilla</div>
+        <div id="current-zone" class="zone-name">Centro · Valladolid</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-camera" class="hud-icon-btn" title="Cambiar Cámara (C)">🎥</button>
+        <button id="btn-respawn" class="hud-icon-btn" title="Recolocar Coche (R)">🔄</button>
+        <button id="btn-lights" class="hud-icon-btn" title="Luces / Hora del día (L)">☀️</button>
+        <button id="btn-settings" class="hud-icon-btn" title="Opciones">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Minimapa real con nombres de calles -->
+    <div class="minimap-container">
+      <canvas id="minimap-canvas" width="210" height="210"></canvas>
+      <div class="minimap-compass">N</div>
+    </div>
+
+    <!-- Velocímetro y marcha -->
+    <div class="speedometer-card">
+      <div class="speed-main">
+        <span id="speed-value">0</span>
+        <span class="speed-unit">KM/H</span>
+      </div>
+      <div class="rpm-bar-bg">
+        <div id="rpm-bar" class="rpm-bar-fill"></div>
+      </div>
+      <div class="gear-row">
+        <span>MARCHA: <strong id="gear-value">N</strong></span>
+        <span id="fps-counter">60 FPS</span>
+      </div>
+    </div>
+
+    <!-- Controles táctiles para Android / Móvil -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-left">
+        <button id="touch-left" class="touch-btn steer-btn" aria-label="Izquierda">◀</button>
+        <button id="touch-right" class="touch-btn steer-btn" aria-label="Derecha">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touch-handbrake" class="touch-btn hb-btn" aria-label="Freno de mano">P</button>
+        <button id="touch-brake" class="touch-btn brake-btn" aria-label="Freno / Marcha atrás">FRENO</button>
+        <button id="touch-gas" class="touch-btn gas-btn" aria-label="Acelerar">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opciones en partida -->
+  <div id="settings-modal" class="overlay-screen hidden">
+    <div class="loader-card settings-card">
+      <h2>OPCIONES DE JUEGO</h2>
+
+      <div class="setting-row">
+        <label for="opt-quality">Calidad gráfica</label>
+        <select id="opt-quality">
+          <option value="mobile">Móvil / Fluido (Recomendado Android)</option>
+          <option value="medium">Medio</option>
+          <option value="high">Alto (Sombras dinámicas)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="opt-traffic">Tráfico IA (Coches en Valladolid)</label>
+        <input type="checkbox" id="opt-traffic" checked />
+      </div>
+
+      <div class="setting-row">
+        <label for="opt-pedestrians">Peatones en aceras</label>
+        <input type="checkbox" id="opt-pedestrians" checked />
+      </div>
+
+      <div class="setting-row">
+        <label for="opt-touch">Mostrar controles táctiles</label>
+        <input type="checkbox" id="opt-touch" checked />
+      </div>
+
+      <div class="setting-row">
+        <label for="opt-teleport">Teletransportar a lugar real:</label>
+        <select id="opt-teleport">
+          <option value="zorrilla">Plaza de Zorrilla</option>
+          <option value="mayor">Plaza Mayor</option>
+          <option value="santiago">Calle Santiago</option>
+          <option value="recoletos">Acera de Recoletos</option>
+          <option value="campogrande">Campo Grande</option>
+          <option value="paseo">Paseo de Zorrilla</option>
+          <option value="colon">Plaza de Colón</option>
+        </select>
+      </div>
+
+      <div class="modal-buttons">
+        <button id="btn-teleport-go" class="btn-secondary">IR AL LUGAR</button>
+        <button id="btn-close-settings" class="btn-primary">VOLVER AL VOLANTE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
